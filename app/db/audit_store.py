@@ -50,7 +50,9 @@ def append_audit_event(
             "previous_hash": head.last_hash or _GENESIS,
         }
         event_hash = _hash(fields)
-        record = AuditEventRecord(**fields, event_hash=event_hash, occurred_at=occurred_at)
+        record_fields = dict(fields)
+        record_fields["occurred_at"] = occurred_at
+        record = AuditEventRecord(**record_fields, event_hash=event_hash)
         session.add(record)
         head.last_sequence = sequence
         head.last_hash = event_hash
