@@ -61,7 +61,7 @@ def create_approval_request(
 def decide_approval(
     request: ApprovalRequest, *, approver: Principal, decision: ApprovalStatus
 ) -> ApprovalRequest:
-    if not approver.active or approver.role != Role.OWNER:
+    if not approver.active or approver.project_roles.get(request.project_id) != Role.OWNER:
         raise PermissionError("An active Owner identity is required")
     if request.project_id not in approver.project_ids:
         raise PermissionError("Owner is not authorized for this project")
