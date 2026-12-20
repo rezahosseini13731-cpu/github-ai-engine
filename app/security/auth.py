@@ -50,23 +50,26 @@ def _jwt_config() -> tuple[str, str, str]:
 
 
 def issue_access_token(
-    *, user_id: str, role: str, project_ids: list[str], expires_minutes: int = 10
+    *, user_id: str, project_roles: dict[str, str], expires_minutes: int = 10
 ) -> str:
     if not user_id or expires_minutes < 1 or expires_minutes > 30:
         raise ValueError("Invalid access-token parameters")
-    try:
-        canonical_role = Role(role).value
-    except ValueError as exc:
-        raise ValueError("Unknown role") from exc
-    if any(not isinstance(item, str) or not item for item in project_ids):
-        raise ValueError("Project IDs must be non-empty strings")
+    if not project_roles:
+        raise ValueError("At least one project role is required")
+    canonical_roles: dict[str, str] = {}
+    for project_id, role in project_roles.items():
+        if not isinstance(project_id, str) or not project_id:
+            raise ValueError("Project IDs must be non-empty strings")
+        try:
+            canonical_roles[project_id] = Role(role).value
+        except ValueError as exc:
+            raise ValueError(f"Unknown role for project {project_id}") from exc
 
     secret, issuer, audience = _jwt_config()
     now = datetime.now(timezone.utc)
     claims: dict[str, Any] = {
         "sub": user_id,
-        "role": canonical_role,
-        "project_ids": sorted(set(project_ids)),
+        "project_roles": canonical_roles,
         "token_use": "access",
         "iss": issuer,
         "aud": audience,
@@ -93,14 +96,16 @@ def decode_access_token(token: str) -> dict[str, Any]:
         raise AuthenticationError("Invalid or expired access token") from exc
     if claims.get("token_use") != "access":
         raise AuthenticationError("Token is not an access token")
-    if not isinstance(claims.get("project_ids"), list) or any(
-        not isinstance(item, str) or not item for item in claims["project_ids"]
-    ):
-        raise AuthenticationError("Invalid project scope")
+    project_roles = claims.get("project_roles")
+    if not isinstance(project_roles, dict) or not project_roles:
+        raise AuthenticationError("Invalid project role scope")
     try:
-        Role(claims.get("role", ""))
+        for project_id, role in project_roles.items():
+            if not isinstance(project_id, str) or not project_id:
+                raise ValueError("invalid project id")
+            Role(role)
     except ValueError as exc:
-        raise AuthenticationError("Invalid token role") from exc
+        raise AuthenticationError("Invalid project role scope") from exc
     return claims
 
 
