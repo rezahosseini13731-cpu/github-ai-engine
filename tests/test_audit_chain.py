@@ -10,3 +10,15 @@ def test_audit_chain_verifies_and_detects_tampering() -> None:
     assert AuditChain.verify(chain.events)
     tampered = (chain.events[0], replace(chain.events[1], outcome="failure"))
     assert not AuditChain.verify(tampered)
+
+
+def test_audit_details_are_snapshotted() -> None:
+    details = {"files": ["src/main.py"]}
+    chain = AuditChain()
+    event = chain.append(
+        actor_id="agent-1", project_id="p1", action="write", outcome="success",
+        details=details,
+    )
+    details["files"].append("secret.txt")
+    assert "secret.txt" not in event.details_json
+    assert AuditChain.verify(chain.events)
