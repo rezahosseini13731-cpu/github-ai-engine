@@ -33,8 +33,10 @@
 - [ ] Provider response validation, token/cost limits, retries and telemetry
 
 ## Phase 3 — GitHub integration
-- [ ] GitHub App registration and least-privilege permissions
-- [ ] Read-only repository inspection first
+- [x] RS256 GitHub App JWT helper and scoped read-only installation-token broker
+- [x] Webhook signature verification helper
+- [ ] Create and install GitHub App with least-privilege permissions
+- [ ] Read-only repository inspection and webhook delivery/replay handling
 - [ ] Branch and PR preparation behind explicit Owner approvals
 - [ ] No agent merge or deployment capability
 
