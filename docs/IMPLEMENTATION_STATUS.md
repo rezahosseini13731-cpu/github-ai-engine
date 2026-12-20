@@ -11,25 +11,24 @@
 - SQLAlchemy schema and initial Alembic migration for users, projects, memberships, tasks, approvals, audit, agent runs, and revoked tokens.
 - Persistent approval lifecycle with active Owner membership/platform Owner checks, expiry, requester binding, exact payload/action/project binding, and one-time consumption.
 - Persistent audit-chain append and verification using a locked chain-head row.
-- Four specialist agent capability profiles and explicit in-memory repository allowlist prototype.
-- Cloudflare development provider adapter, SHA-pinned CI workflow, and local environment template.
+- Read-only GitHub App token broker with RS256 app JWT, repository allowlist enforcement, and permission response validation.
+- GitHub webhook HMAC-SHA256 signature verification helper.
+- Four specialist agent capability profiles, Cloudflare development provider adapter, SHA-pinned CI workflow, and local environment template.
 
 ## Validation status
 
-- Local verification mirror of fetched feature-branch source: **48 tests passed**.
+- Local verification mirror of fetched feature-branch source: **53 tests passed**.
 - Alembic migration applied to SQLite test database; metadata check found no schema drift.
-- Login, MFA, recovery-code consumption, account lockout, logout/revocation, bootstrap, persistent approval and audit-chain tests passed against SQLite.
+- Login/MFA, recovery-code consumption, account lockout, logout/revocation, bootstrap, project-role boundaries, approval lifecycle, audit-chain, and GitHub App helper tests passed against local SQLite/mocked HTTP.
 - RFC 6238 TOTP known test vector passed.
 - GitHub Actions bootstrap workflow on develop passed; feature-branch workflow has not returned a run record, so that develop run is not counted as feature-branch validation.
-- No live PostgreSQL instance has been configured or tested.
+- No live PostgreSQL instance or GitHub App installation has been configured or tested.
 
 ## Not production-ready
 
-- Password reset, MFA enrollment/rotation and recovery-code reissue.
-- IP/network rate limiting and abuse monitoring.
-- Database-backed project/membership administration endpoints and allowlist enforcement at API boundaries.
+- Password reset, MFA enrollment/rotation, IP/network rate limiting, and project/membership administration endpoints.
 - Audit integration into every sensitive action and external integrity checkpoints.
-- GitHub App installation, webhook signature verification, repository checkout and PR operations.
+- GitHub App installation, webhook delivery/replay persistence, repository inspection and PR operations.
 - Sandbox lifecycle, isolation policy and runtime engine selection.
 - End-to-end task orchestration and specialist agent execution.
 
