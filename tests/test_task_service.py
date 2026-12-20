@@ -98,6 +98,8 @@ def test_task_budget_overrun_fails_closed() -> None:
             max_cost_usd=Decimal("0.50"),
         )
         session.commit()
+        task.status = TaskStatus.RUNNING.value
+        session.commit()
         updated = record_usage(
             session, task_id=task.id, actor_id="agent-dev",
             input_tokens=80, output_tokens=30, cost_usd=Decimal("0.10"),
