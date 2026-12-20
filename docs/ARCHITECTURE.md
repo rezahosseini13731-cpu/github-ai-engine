@@ -7,9 +7,9 @@ Owner / Human
    | authenticated session + explicit approvals
    v
 FastAPI control plane
-   |-- Identity, roles, project-scoped policy
+   |-- Identity, MFA, project-specific roles
+   |-- PostgreSQL: users, memberships, projects, tasks, approvals, audit, runs
    |-- Task planner and lifecycle
-   |-- Project registry / repository allowlist
    |-- Specialist agents: PM / Developer / QA / Security
    |-- Provider interface (Cloudflare GLM-4.7-Flash for development)
    |-- GitHub App adapter (least privilege)
@@ -37,17 +37,19 @@ Proposed patch -> Owner-reviewed Pull Request
 - GitHub credentials are short-lived where possible and scoped to explicitly registered repositories.
 - Write operations and PR creation require an Owner approval decision bound to the exact payload.
 - Agent merge and deployment actions are denied regardless of agent role.
-- Project membership is explicit; knowing a project identifier must not grant access to it.
+- Project membership and role are explicit per project; a role in one project grants no authority in another.
 
 ## Current implementation boundary
 
-The repository currently contains a minimal FastAPI health endpoint, a provider interface and Cloudflare adapter, security primitives (password hashing, JWT, TOTP/recovery-code helpers, role/project policy, payload-bound approvals, audit hash-chain), and specialist role profiles.
+The repository contains a minimal FastAPI health endpoint, a provider interface and Cloudflare adapter, security primitives, project-specific authorization, Owner approval primitives, specialist role profiles, SQLAlchemy models, an initial Alembic migration, encrypted MFA-secret helpers, and a database-backed login service with lockout.
 
-Authentication middleware, persistent storage, migrations, GitHub App integration, repository checkout, sandbox execution, and end-to-end task orchestration are not implemented yet. The in-memory audit chain and approval objects are prototypes, not durable controls.
+Authentication middleware/routes, first-Owner bootstrap, durable approval transitions, persistent audit append service, GitHub App integration, repository checkout, sandbox execution, and end-to-end task orchestration are not implemented yet. PostgreSQL connectivity has not been validated against a live server.
 
 ## Design decisions
 
 - Multi-project by design; HOSSEINI is only a future pilot project.
+- Project roles are assigned per membership, not globally.
+- PostgreSQL is the target durable database; SQLite is used only for local tests.
 - Keep model providers replaceable.
 - Keep the control plane separate from the execution runtime.
 - Evaluate OpenHands SDK and OpenCode behind a common runtime interface before selecting either.
