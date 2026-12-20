@@ -10,11 +10,11 @@ FastAPI control plane
    |-- Identity, MFA, project-specific role resolution
    |-- PostgreSQL: users, memberships, projects, tasks, approvals, audit, runs
    |-- Project registry + repository allowlist
-   |-- Task planner and lifecycle
+   |-- Task state machine, budgets, cancellation and approval gates
    |-- Specialist agents: PM / Developer / QA / Security
    |-- Provider interface (Cloudflare GLM-4.7-Flash for development)
    |-- GitHub App adapter (least privilege, read-only first)
-   |-- Approval service + durable audit trail
+   |-- Persistent approval service + hash-chained audit trail
    |
    | signed, scoped, short-lived job request
    v
@@ -41,12 +41,13 @@ Proposed patch -> Owner-reviewed Pull Request
 - Agent merge and deployment actions are denied regardless of agent role.
 - Project membership and role are explicit per project; a role in one project grants no authority in another.
 - Platform Owner authority is distinct from project Owner membership and is limited to platform administration plus project access.
+- Task execution is gated by an explicit state machine; token/cost budget overruns stop the task.
 
 ## Current implementation boundary
 
-The repository contains FastAPI health/authentication/project routes, first platform Owner bootstrap, bearer-token validation/revocation, project-specific role resolution, password + MFA login with lockout, encrypted MFA secret storage, project registration constrained by an environment allowlist, persistent approval lifecycle, persistent audit-chain append/verification, SQLAlchemy models, and an initial Alembic migration. It also contains a GitHub App token broker that creates scoped read-only installation tokens and a webhook signature verifier.
+The repository contains FastAPI health/authentication/project/task/approval routes, first platform Owner bootstrap, bearer-token validation/revocation, project-specific role resolution, password + MFA login with lockout, encrypted MFA secret storage, project registration constrained by an environment allowlist, task state machine and budget enforcement, project Owner approval inbox/decision, persistent approval lifecycle, persistent audit-chain append/verification, SQLAlchemy models, and an initial Alembic migration.
 
-The GitHub App is not installed or connected; no repository read/write operation has been executed. User invitation/creation, password reset, MFA enrollment/rotation, rate limiting, full audit integration, repository inspection, sandbox execution, and end-to-end task orchestration remain incomplete. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
+The GitHub App is not installed or connected; no repository read/write operation has been executed. User invitation/creation, password reset, MFA enrollment/rotation, rate limiting, full audit integration, task planning/orchestration, specialist agent execution, repository inspection, sandbox execution, and end-to-end PR creation remain incomplete. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
 
 ## Design decisions
 
