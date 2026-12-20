@@ -8,6 +8,7 @@ class Principal:
     user_id: str
     project_roles: dict[str, Role]
     active: bool = True
+    platform_owner: bool = False
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,11 @@ _OWNER_APPROVAL_REQUIRED = frozenset({
     Action.MANAGE_PROJECTS,
     Action.MANAGE_USERS,
 })
+_PLATFORM_ACTIONS = frozenset({
+    Action.MANAGE_PROJECTS,
+    Action.MANAGE_USERS,
+    Action.READ_AUDIT,
+})
 
 
 def authorize(principal: Principal, project_id: str, action: Action) -> PolicyDecision:
@@ -51,7 +57,7 @@ def authorize(principal: Principal, project_id: str, action: Action) -> PolicyDe
         return PolicyDecision(False, False, "principal_inactive")
     if not project_id:
         return PolicyDecision(False, False, "project_scope_denied")
-    role = principal.project_roles.get(project_id)
+    role = Role.OWNER if principal.platform_owner else principal.project_roles.get(project_id)
     if role is None:
         return PolicyDecision(False, False, "project_scope_denied")
     if not isinstance(role, Role):
@@ -63,3 +69,13 @@ def authorize(principal: Principal, project_id: str, action: Action) -> PolicyDe
     needs_approval = action in _OWNER_APPROVAL_REQUIRED and role != Role.OWNER
     reason = "allowed_pending_owner_approval" if needs_approval else "allowed"
     return PolicyDecision(True, needs_approval, reason)
+
+
+def authorize_platform(principal: Principal, action: Action) -> PolicyDecision:
+    if not principal.active or not principal.user_id:
+        return PolicyDecision(False, False, "principal_inactive")
+    if not principal.platform_owner:
+        return PolicyDecision(False, False, "platform_owner_required")
+    if action not in _PLATFORM_ACTIONS:
+        return PolicyDecision(False, False, "platform_action_not_allowed")
+    return PolicyDecision(True, False, "allowed")
