@@ -16,7 +16,7 @@ def upgrade() -> None:
     op.create_table(
         "users",
         sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column("username", sa.String(100), nullable=False, unique=True),
+        sa.Column("username", sa.String(100), nullable=False),
         sa.Column("password_hash", sa.String(255), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False),
         sa.Column("totp_secret_ciphertext", sa.Text(), nullable=True),
