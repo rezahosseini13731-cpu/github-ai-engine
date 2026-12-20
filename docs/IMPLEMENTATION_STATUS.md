@@ -1,37 +1,40 @@
 # Implementation status
 
-## Implemented in the security-control-plane draft
+## Implemented in the current draft
 
 - FastAPI health endpoint and provider abstraction.
 - Cloudflare Workers AI adapter for development-only model calls.
-- Argon2 password hashing and verification.
-- Short-lived signed access-token issue/verification helpers with role and project-scope validation.
-- TOTP verification implemented with Python standard-library primitives; one-time recovery codes are stored as password hashes.
-- Role and project-scope policy decisions.
-- Explicit agent hard-deny for merge and deployment.
-- Expiring Owner approval requests bound to exact canonical payload, project, action, and verified Owner/project identity.
-- In-memory tamper-evident audit hash-chain with canonical immutable event snapshots.
-- In-memory project registry constrained by an explicit repository allowlist.
-- Specialist capability profiles for Project Manager, Developer, QA, and Security.
-- CI workflow with SHA-pinned GitHub Actions.
+- Argon2 password hashing and short-lived JWTs with project-specific role claims.
+- TOTP verification, one-time recovery codes, and Fernet encryption helper for MFA secrets.
+- Database-backed password + MFA login service with five-failure, 15-minute account lockout.
+- Project-specific role authorization and explicit hard-deny for agent merge/deployment.
+- Expiring Owner approval primitives bound to exact payload, project, action, and Owner membership.
+- In-memory tamper-evident audit-chain prototype.
+- Explicit in-memory project allowlist registry.
+- SQLAlchemy models and initial Alembic migration for users, projects, memberships, tasks, approvals, audit and agent runs.
+- Four specialist agent capability profiles.
+- SHA-pinned GitHub Actions CI workflow and local environment template.
 
 ## Validation status
 
-- Local verification mirror built from the fetched feature-branch source: 24 tests passed.
-- RFC 6238 TOTP known test vector checked successfully.
-- GitHub Actions CI bootstrap on develop completed successfully.
-- The feature-branch GitHub Actions run has not yet returned a run record; do not interpret the develop bootstrap run as a test of this feature branch.
+- Local verification mirror of the fetched feature-branch source: **34 tests passed**.
+- Alembic migration applied successfully to SQLite test database.
+- Alembic metadata check: no schema drift.
+- RFC 6238 TOTP known test vector passed.
+- Database-backed login, recovery-code consumption and lockout tests passed against SQLite.
+- GitHub Actions bootstrap CI on develop passed; the feature-branch workflow still has no run record. The develop bootstrap run is not counted as feature-branch validation.
+- No live PostgreSQL instance has been configured or tested.
 
 ## Not production-ready
 
-The following are intentionally not claimed as complete:
-- Persistent identity, memberships, projects, tasks, approvals, and audit storage.
-- Authentication routes/middleware, enrollment, lockout, revocation, and rate limiting.
-- Transactional one-time approval execution and durable audit integrity checkpoints.
-- GitHub App installation, webhook signature verification, or repository operations.
-- Sandbox lifecycle, isolation policy, and runtime engine selection.
-- Operational agent orchestration or PR creation.
+- Authentication HTTP routes/middleware, first-Owner bootstrap, token revocation, password reset, MFA enrollment/rotation and IP-based rate limiting.
+- Durable approval transition/consumption service.
+- Persistent audit append service with PostgreSQL row locking and external integrity checkpoints.
+- Database-backed project registry and project/membership administration.
+- GitHub App installation, webhook signature verification, repository checkout and PR operations.
+- Sandbox lifecycle, isolation policy and runtime engine selection.
+- End-to-end task orchestration and specialist agent execution.
 
 ## Current policy
 
-No real project repository or customer data is connected. No untrusted code is executed. Merge and deployment are denied to agents.
+No real project repository or customer data is connected. No untrusted code is executed. Agent merge and deployment are denied by policy.
