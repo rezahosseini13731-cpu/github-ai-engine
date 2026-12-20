@@ -9,6 +9,13 @@ def test_developer_code_change_requires_owner_approval() -> None:
     assert decision.requires_owner_approval is True
 
 
+def test_developer_can_request_pr_only_with_owner_approval() -> None:
+    principal = Principal("dev-1", Role.DEVELOPER, frozenset({"project-a"}))
+    decision = authorize(principal, "project-a", Action.CREATE_PULL_REQUEST)
+    assert decision.allowed is True
+    assert decision.requires_owner_approval is True
+
+
 def test_project_scope_is_enforced() -> None:
     principal = Principal("dev-1", Role.DEVELOPER, frozenset({"project-a"}))
     assert not authorize(principal, "project-b", Action.VIEW_PROJECT).allowed
