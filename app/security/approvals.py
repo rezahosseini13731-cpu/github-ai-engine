@@ -76,11 +76,15 @@ def decide_approval(
     return ApprovalRequest(**{**request.__dict__, "status": decision})
 
 
-def consume_approval(request: ApprovalRequest, payload: dict) -> ApprovalRequest:
+def consume_approval(
+    request: ApprovalRequest, *, project_id: str, action: str, payload: dict
+) -> ApprovalRequest:
     if request.status != ApprovalStatus.APPROVED:
         raise ValueError("Approval is not approved or has already been consumed")
     if datetime.now(timezone.utc) >= request.expires_at:
         raise ValueError("Approval request has expired")
+    if project_id != request.project_id or action != request.action:
+        raise ValueError("Approved project or action does not match")
     if payload_digest(payload) != request.payload_sha256:
         raise ValueError("Approved payload does not match requested payload")
     return ApprovalRequest(**{**request.__dict__, "status": ApprovalStatus.CONSUMED})
