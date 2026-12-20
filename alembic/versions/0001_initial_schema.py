@@ -65,6 +65,13 @@ def upgrade() -> None:
         sa.Column("requested_by", sa.String(100), nullable=False),
         sa.Column("assigned_role", sa.String(32), nullable=True),
         sa.Column("max_cost_usd", sa.Numeric(10, 4), nullable=True),
+        sa.Column("max_tokens", sa.Integer(), nullable=True),
+        sa.Column("spent_tokens", sa.Integer(), nullable=False),
+        sa.Column("spent_cost_usd", sa.Numeric(10, 6), nullable=False),
+        sa.Column("failure_reason", sa.Text(), nullable=True),
+        sa.Column("result_summary", sa.Text(), nullable=True),
+        sa.Column("branch_name", sa.String(200), nullable=True),
+        sa.Column("pull_request_url", sa.String(500), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
     )
