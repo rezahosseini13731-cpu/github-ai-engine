@@ -6,8 +6,7 @@ from app.security.roles import Action, Role
 @dataclass(frozen=True)
 class Principal:
     user_id: str
-    role: Role
-    project_ids: frozenset[str]
+    project_roles: dict[str, Role]
     active: bool = True
 
 
@@ -50,14 +49,17 @@ _OWNER_APPROVAL_REQUIRED = frozenset({
 def authorize(principal: Principal, project_id: str, action: Action) -> PolicyDecision:
     if not principal.active or not principal.user_id:
         return PolicyDecision(False, False, "principal_inactive")
-    if not isinstance(principal.role, Role):
-        return PolicyDecision(False, False, "invalid_role")
-    if not project_id or project_id not in principal.project_ids:
+    if not project_id:
         return PolicyDecision(False, False, "project_scope_denied")
+    role = principal.project_roles.get(project_id)
+    if role is None:
+        return PolicyDecision(False, False, "project_scope_denied")
+    if not isinstance(role, Role):
+        return PolicyDecision(False, False, "invalid_role")
     if action in _ALWAYS_DENIED_TO_AGENT:
         return PolicyDecision(False, False, "action_disabled_by_system_policy")
-    if action not in _ROLE_ACTIONS[principal.role]:
+    if action not in _ROLE_ACTIONS[role]:
         return PolicyDecision(False, False, "role_permission_denied")
-    needs_approval = action in _OWNER_APPROVAL_REQUIRED and principal.role != Role.OWNER
+    needs_approval = action in _OWNER_APPROVAL_REQUIRED and role != Role.OWNER
     reason = "allowed_pending_owner_approval" if needs_approval else "allowed"
     return PolicyDecision(True, needs_approval, reason)
