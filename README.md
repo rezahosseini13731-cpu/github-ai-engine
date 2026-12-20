@@ -26,8 +26,10 @@ python -m venv .venv
 # activate the environment
 pip install -e ".[dev]"
 cp .env.example .env
-# Set DATABASE_URL, JWT_SECRET, APP_ENCRYPTION_KEY,
-# BOOTSTRAP_OWNER_USERNAME and BOOTSTRAP_OWNER_PASSWORD in .env.
+# Generate values for JWT_SECRET and APP_ENCRYPTION_KEY:
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Put the generated values and one-time bootstrap credentials in .env.
 alembic upgrade head
 python -m app.bootstrap
 uvicorn app.main:app --reload
