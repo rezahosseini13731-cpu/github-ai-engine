@@ -8,10 +8,12 @@ A private, multi-project AI coding-agent platform. The first intended managed pr
 
 - FastAPI control-plane skeleton and replaceable model-provider interface.
 - Cloudflare GLM-4.7-Flash is the temporary development model.
-- Project-specific roles, Argon2 password hashing, short-lived JWT, TOTP/recovery-code helpers, encrypted MFA-secret helper, and database-backed login with account lockout.
-- SQLAlchemy schema and Alembic migration for users, projects, memberships, tasks, approvals, audit, and agent runs.
+- Project-specific roles, Argon2 password hashing, short-lived JWT, TOTP/recovery-code helpers, encrypted MFA-secret storage, and database-backed login with account lockout.
+- One-time platform Owner bootstrap, bearer authentication, current-user endpoint, and access-token revocation.
+- SQLAlchemy schema and Alembic migration for users, projects, memberships, tasks, approvals, audit, agent runs, and revoked tokens.
+- Persistent approval lifecycle and audit-chain append/verification services.
 - Specialist role profiles: Project Manager, Developer, QA, Security.
-- No operational GitHub App integration, repository checkout, sandbox execution, or production authentication middleware.
+- No operational GitHub App integration, repository checkout, sandbox execution, or production deployment.
 - Agent merge and deployment are denied by policy.
 - No production credentials or customer/property data belong in this repository.
 
@@ -24,12 +26,20 @@ python -m venv .venv
 # activate the environment
 pip install -e ".[dev]"
 cp .env.example .env
+# Set DATABASE_URL, JWT_SECRET, APP_ENCRYPTION_KEY,
+# BOOTSTRAP_OWNER_USERNAME and BOOTSTRAP_OWNER_PASSWORD in .env.
 alembic upgrade head
+python -m app.bootstrap
 uvicorn app.main:app --reload
 pytest
 ```
 
-The local default database is SQLite for development and tests. PostgreSQL is the target durable database; configure DATABASE_URL in your environment before applying migrations to PostgreSQL.
+The local default database is SQLite for development and tests. PostgreSQL is the target durable database; configure DATABASE_URL before applying migrations to PostgreSQL. The bootstrap command creates the first platform Owner and displays the TOTP secret and recovery codes once. Save them securely.
+
+Authentication endpoints:
+- `POST /auth/login`
+- `GET /auth/me`
+- `POST /auth/logout`
 
 Health endpoint: `GET /health`.
 
@@ -40,6 +50,6 @@ Health endpoint: `GET /health`.
 - Agent merge and deployment are hard-denied.
 - Model output and repository content are untrusted.
 - Use isolated disposable execution environments when the sandbox milestone is implemented.
-- This scaffold is not deployable; authentication routes, durable approval/audit services, GitHub App integration, and sandboxing remain incomplete.
+- This scaffold is not deployable; GitHub App integration, sandboxing, first project/membership administration, and end-to-end agent orchestration remain incomplete.
 
 See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), [Engine evaluation](docs/ENGINE_EVALUATION.md), [Implementation status](docs/IMPLEMENTATION_STATUS.md), and [Roadmap](docs/ROADMAP.md).
