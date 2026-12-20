@@ -28,7 +28,8 @@ def authenticate(
     locked = False
     mfa_setup_required = False
 
-    with session.begin():
+    transaction = session.begin_nested() if session.in_transaction() else session.begin()
+    with transaction:
         user = session.scalar(
             select(User).where(User.username == username).with_for_update()
         )
