@@ -16,7 +16,7 @@
 
 ## Validation status
 
-- Local verification mirror of fetched feature-branch source: **47 tests passed**.
+- Local verification mirror of fetched feature-branch source: **48 tests passed**.
 - Alembic migration applied to SQLite test database; metadata check found no schema drift.
 - Login, MFA, recovery-code consumption, account lockout, logout/revocation, bootstrap, persistent approval and audit-chain tests passed against SQLite.
 - RFC 6238 TOTP known test vector passed.
