@@ -15,14 +15,17 @@ FastAPI control plane
    |-- Provider interface (Cloudflare GLM-4.7-Flash for development)
    |-- GitHub App adapter (least privilege, read-only first)
    |-- Persistent approval service + hash-chained audit trail
+   |-- Runtime adapter contract (no implicit default)
    |
    | signed, scoped, short-lived job request
    v
-Isolated disposable job runner (separate host / VM boundary)
+Separate disposable execution host
+   |-- Docker sandbox prototype / future VM or microVM backend
    |-- one project + one task per workspace
-   |-- restricted network, filesystem, CPU, memory, time
-   |-- OpenHands or OpenCode runtime adapter (decision pending)
-   |-- tests, static analysis, security checks
+   |-- network disabled by default
+   |-- non-root, read-only rootfs, dropped capabilities
+   |-- CPU/memory/PID/time/output limits
+   |-- OpenHands or OpenCode runtime adapter (selection pending)
    v
 Proposed patch -> Owner-reviewed Pull Request
    |
@@ -42,12 +45,15 @@ Proposed patch -> Owner-reviewed Pull Request
 - Project membership and role are explicit per project; a role in one project grants no authority in another.
 - Platform Owner authority is distinct from project Owner membership and is limited to platform administration plus project access.
 - Task execution is gated by an explicit state machine; token/cost budget overruns stop the task.
+- Docker sandbox prototype exposes no network or secret injection and mounts only the task workspace. It is not yet a verified production security boundary.
 
 ## Current implementation boundary
 
 The repository contains FastAPI health/authentication/project/task/approval routes, first platform Owner bootstrap, bearer-token validation/revocation, project-specific role resolution, password + MFA login with lockout, encrypted MFA secret storage, project registration constrained by an environment allowlist, task state machine and budget enforcement, project Owner approval inbox/decision, persistent approval lifecycle, persistent audit-chain append/verification, SQLAlchemy models, and an initial Alembic migration.
 
-The GitHub App is not installed or connected; no repository read/write operation has been executed. User invitation/creation, password reset, MFA enrollment/rotation, rate limiting, full audit integration, task planning/orchestration, specialist agent execution, repository inspection, sandbox execution, and end-to-end PR creation remain incomplete. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
+It also contains a read-only GitHub App token broker, webhook signature verifier, runtime adapter contract, and Docker sandbox prototype. OpenHands SDK is the leading candidate and OpenCode remains under evaluation; neither is installed or selected as a product runtime. The sandbox tests use a mocked Docker client only; no real container was executed.
+
+The GitHub App is not installed or connected. User invitation/creation, password reset, MFA enrollment/rotation, rate limiting, full audit integration, task planning/orchestration, specialist agent execution, repository inspection, real sandbox execution, and end-to-end PR creation remain incomplete. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
 
 ## Design decisions
 
@@ -56,7 +62,7 @@ The GitHub App is not installed or connected; no repository read/write operation
 - A single platform Owner bootstraps the system; project Owners remain separate memberships.
 - PostgreSQL is the target durable database; SQLite is used only for local tests.
 - GitHub App integration starts read-only and repository-scoped.
-- Keep model providers replaceable.
+- Keep model providers and runtime engines replaceable.
 - Keep the control plane separate from the execution runtime.
-- Evaluate OpenHands SDK and OpenCode behind a common runtime interface before selecting either.
+- OpenHands SDK is the leading candidate only; final selection requires a fair isolated benchmark.
 - No automatic PR merge or deployment.
