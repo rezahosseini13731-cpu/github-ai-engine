@@ -24,7 +24,8 @@ _ROLE_ACTIONS: dict[Role, frozenset[Action]] = {
         Action.VIEW_PROJECT, Action.PLAN_TASK, Action.READ_AUDIT,
     }),
     Role.DEVELOPER: frozenset({
-        Action.VIEW_PROJECT, Action.PROPOSE_CODE_CHANGE, Action.RUN_TESTS,
+        Action.VIEW_PROJECT, Action.PROPOSE_CODE_CHANGE, Action.CREATE_PULL_REQUEST,
+        Action.RUN_TESTS,
     }),
     Role.QA: frozenset({
         Action.VIEW_PROJECT, Action.RUN_TESTS,
@@ -47,8 +48,10 @@ _OWNER_APPROVAL_REQUIRED = frozenset({
 
 
 def authorize(principal: Principal, project_id: str, action: Action) -> PolicyDecision:
-    if not principal.active:
+    if not principal.active or not principal.user_id:
         return PolicyDecision(False, False, "principal_inactive")
+    if not isinstance(principal.role, Role):
+        return PolicyDecision(False, False, "invalid_role")
     if not project_id or project_id not in principal.project_ids:
         return PolicyDecision(False, False, "project_scope_denied")
     if action in _ALWAYS_DENIED_TO_AGENT:
@@ -56,4 +59,5 @@ def authorize(principal: Principal, project_id: str, action: Action) -> PolicyDe
     if action not in _ROLE_ACTIONS[principal.role]:
         return PolicyDecision(False, False, "role_permission_denied")
     needs_approval = action in _OWNER_APPROVAL_REQUIRED and principal.role != Role.OWNER
-    return PolicyDecision(True, needs_approval, "allowed_pending_owner_approval" if needs_approval else "allowed")
+    reason = "allowed_pending_owner_approval" if needs_approval else "allowed"
+    return PolicyDecision(True, needs_approval, reason)
