@@ -22,6 +22,19 @@ def test_jwt_requires_strong_secret_and_round_trips(monkeypatch: pytest.MonkeyPa
     claims = decode_access_token(token)
     assert claims["sub"] == "owner-1"
     assert claims["project_roles"] == {"p1": "owner", "p2": "developer"}
+    assert claims["platform_owner"] is False
+
+
+def test_platform_owner_can_authenticate_without_project_memberships(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "x" * 48)
+    token = issue_access_token(
+        user_id="platform-owner",
+        project_roles={},
+        platform_owner=True,
+    )
+    claims = decode_access_token(token)
+    assert claims["project_roles"] == {}
+    assert claims["platform_owner"] is True
 
 
 def test_jwt_rejects_unknown_project_role(monkeypatch: pytest.MonkeyPatch) -> None:
