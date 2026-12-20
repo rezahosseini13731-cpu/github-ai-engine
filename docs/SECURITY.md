@@ -12,6 +12,8 @@
 - Explicit hard-deny rules for agent merge and deployment.
 - SQLAlchemy relational models and initial Alembic migration for users, projects, memberships, tasks, approvals, audit chain, agent runs, and revoked tokens.
 - Platform Owner project registration, project-scoped listing/details, and membership assignment; repository registration is constrained by an explicit environment allowlist.
+- Task state machine, project-scoped task create/list/cancel routes, token/cost budgets, and fail-closed budget enforcement.
+- Project Owner approval inbox and decision routes; approval creation, decision, and one-time consumption are persistently audited.
 - Persistent approval lifecycle service with active Owner membership/platform Owner check, exact canonical payload, project, action, expiry, requester binding, and one-time consumption.
 - Persistent audit-chain append and verification service using a locked audit-chain-head row.
 - GitHub App RS256 JWT creation, read-only installation-token scoping to registered repositories, and webhook HMAC-SHA256 signature verification. No app is installed or connected yet.
@@ -20,7 +22,7 @@
 
 - Add secure user invitation/creation, password reset, MFA enrollment/rotation and recovery-code reissue flows.
 - Add IP/network rate limiting and operational abuse monitoring beyond per-account lockout.
-- Integrate audit append into every security-sensitive operation and restrict database update/delete permissions on audit tables.
+- Integrate audit append into login/logout, all security-sensitive operations, and operational workflows; restrict database update/delete permissions on audit tables.
 - Add independent audit integrity checkpoints outside the primary database.
 - Verify migrations, row-lock concurrency, and backup/restore against a live PostgreSQL instance.
 - Configure a real GitHub App with only the required read-only permissions for the first integration test.
