@@ -1,21 +1,22 @@
 from datetime import datetime, timezone
 import pytest
+from cryptography.fernet import Fernet
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.db.models import Base, Project, ProjectMembership, User
 from app.security.auth import (
     _totp_code, decode_access_token, generate_recovery_codes, hash_password,
-    new_totp_secret,
+    new_totp_secret, AuthenticationError,
 )
 from app.security.auth_service import authenticate
 from app.security.crypto import encrypt_secret
-from app.security.auth import AuthenticationError
 from app.security.roles import Role
 
 
 @pytest.fixture
-def db_session():
+def db_session(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("APP_ENCRYPTION_KEY", Fernet.generate_key().decode("ascii"))
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     with Session(engine) as session:
