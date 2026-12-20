@@ -50,12 +50,13 @@ def _jwt_config() -> tuple[str, str, str]:
 
 
 def issue_access_token(
-    *, user_id: str, project_roles: dict[str, str], expires_minutes: int = 10
+    *, user_id: str, project_roles: dict[str, str], platform_owner: bool = False,
+    expires_minutes: int = 10
 ) -> str:
     if not user_id or expires_minutes < 1 or expires_minutes > 30:
         raise ValueError("Invalid access-token parameters")
-    if not project_roles:
-        raise ValueError("At least one project role is required")
+    if not project_roles and not platform_owner:
+        raise ValueError("At least one project role or platform Owner scope is required")
     canonical_roles: dict[str, str] = {}
     for project_id, role in project_roles.items():
         if not isinstance(project_id, str) or not project_id:
@@ -70,6 +71,7 @@ def issue_access_token(
     claims: dict[str, Any] = {
         "sub": user_id,
         "project_roles": canonical_roles,
+        "platform_owner": platform_owner,
         "token_use": "access",
         "iss": issuer,
         "aud": audience,
@@ -97,8 +99,12 @@ def decode_access_token(token: str) -> dict[str, Any]:
     if claims.get("token_use") != "access":
         raise AuthenticationError("Token is not an access token")
     project_roles = claims.get("project_roles")
-    if not isinstance(project_roles, dict) or not project_roles:
+    if not isinstance(project_roles, dict):
         raise AuthenticationError("Invalid project role scope")
+    if not project_roles and claims.get("platform_owner") is not True:
+        raise AuthenticationError("Invalid project role scope")
+    if not isinstance(claims.get("platform_owner"), bool):
+        raise AuthenticationError("Invalid platform Owner scope")
     try:
         for project_id, role in project_roles.items():
             if not isinstance(project_id, str) or not project_id:
