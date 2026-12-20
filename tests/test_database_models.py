@@ -1,4 +1,6 @@
 from sqlalchemy import create_engine, inspect
+from sqlalchemy.exc import IntegrityError
+import pytest
 from sqlalchemy.orm import Session
 
 from app.db.models import Base, Project, ProjectMembership, User
@@ -30,3 +32,15 @@ def test_project_membership_is_unique_per_user_and_project() -> None:
             assert False, "duplicate membership should be rejected"
         except Exception:
             session.rollback()
+
+
+def test_database_allows_only_one_platform_owner() -> None:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        session.add_all([
+            User(id="owner-1", username="owner1", password_hash="hash", is_platform_owner=True),
+            User(id="owner-2", username="owner2", password_hash="hash", is_platform_owner=True),
+        ])
+        with pytest.raises(IntegrityError):
+            session.commit()
