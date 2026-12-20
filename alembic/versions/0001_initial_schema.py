@@ -28,6 +28,11 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_index("ix_users_username", "users", ["username"], unique=True)
+    op.create_index(
+        "uq_users_single_platform_owner", "users", ["is_platform_owner"], unique=True,
+        postgresql_where=sa.text("is_platform_owner = true"),
+        sqlite_where=sa.text("is_platform_owner = 1"),
+    )
 
     op.create_table(
         "projects",
@@ -139,5 +144,6 @@ def downgrade() -> None:
     op.drop_table("tasks")
     op.drop_table("project_memberships")
     op.drop_table("projects")
+    op.drop_index("uq_users_single_platform_owner", table_name="users")
     op.drop_index("ix_users_username", table_name="users")
     op.drop_table("users")
