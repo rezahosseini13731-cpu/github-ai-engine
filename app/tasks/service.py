@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.audit_store import append_audit_event
 from app.db.models import ApprovalRecord, Project, Task
-from app.tasks.states import ALLOWED_TRANSITIONS, TaskStatus
+from app.tasks.states import ALLOWED_TRANSITIONS, TaskStatus, _SYSTEM_ONLY_TARGETS
 
 
 def _transaction(session: Session):
@@ -131,12 +131,6 @@ def record_usage(
             raise LookupError("Task not found")
         if TaskStatus(task.status) != TaskStatus.RUNNING:
             raise ValueError("Usage can only be recorded while a task is running")
-        if TaskStatus(task.status) in {
-            TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED,
-            TaskStatus.REJECTED,
-        }:
-            raise ValueError("Cannot record usage for a terminal task")
-
         task.spent_tokens += input_tokens + output_tokens
         task.spent_cost_usd = Decimal(str(task.spent_cost_usd or 0)) + cost_usd
         exceeded_tokens = task.max_tokens is not None and task.spent_tokens > task.max_tokens
