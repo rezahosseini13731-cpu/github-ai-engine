@@ -48,6 +48,11 @@ Project endpoints (platform Owner registration is restricted to GITHUB_ALLOWED_R
 - `GET /projects/{project_id}`
 - `POST /projects`
 - `POST /projects/{project_id}/memberships`
+- `POST /projects/{project_id}/tasks`
+- `GET /projects/{project_id}/tasks`
+- `POST /tasks/{task_id}/cancel`
+- `GET /projects/{project_id}/approvals`
+- `POST /approvals/{approval_id}/decision`
 
 Health endpoint: `GET /health`.
 
