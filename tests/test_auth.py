@@ -1,10 +1,9 @@
 import pytest
-import pyotp
 
 from app.security.auth import (
-    AuthenticationError, consume_recovery_code, decode_access_token,
-    generate_recovery_codes, hash_password, issue_access_token, new_totp_secret,
-    verify_password, verify_totp,
+    consume_recovery_code, decode_access_token, generate_recovery_codes,
+    hash_password, issue_access_token, new_totp_secret, verify_password,
+    verify_totp, _totp_code,
 )
 
 
@@ -36,9 +35,10 @@ def test_jwt_fails_closed_without_secret(monkeypatch: pytest.MonkeyPatch) -> Non
 
 def test_totp_verification() -> None:
     secret = new_totp_secret()
-    code = pyotp.TOTP(secret).now()
-    assert verify_totp(secret, code)
-    assert not verify_totp(secret, "not-a-code")
+    timestamp = 1_800_000_000
+    code = _totp_code(secret, timestamp // 30)
+    assert verify_totp(secret, code, at_time=timestamp)
+    assert not verify_totp(secret, "not-a-code", at_time=timestamp)
 
 
 def test_recovery_codes_are_one_time() -> None:
