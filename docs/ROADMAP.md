@@ -6,21 +6,25 @@
 - [x] Minimal FastAPI application
 - [x] Pluggable provider contract
 - [x] Cloudflare development adapter
-- [ ] CI, linting, type checking, dependency and secret scanning
+- [x] SHA-pinned Python CI workflow
 
-## Phase 1 — security and control plane
-- [x] Password hashing, short-lived JWT, TOTP and recovery-code primitives
-- [x] Role and project-scoped authorization policy
-- [x] Owner-approval request primitive bound to exact payload
-- [x] Tamper-evident in-memory audit-chain prototype
-- [x] Specialist role capability profiles
-- [ ] Persistent user, project, task, approval, and audit stores
-- [ ] Authentication middleware, enrollment, revocation, lockout and rate limiting
-- [ ] Durable one-time approvals, expiry, and verified Owner identity
-- [ ] Database migrations, transaction tests, and backup/restore validation
+## Phase 1 — security and persistence
+- [x] Argon2 password hashing, short-lived JWT, TOTP and one-time recovery-code primitives
+- [x] Project-specific role and project-scope authorization
+- [x] Expiring Owner approval primitive bound to exact payload, project, action and Owner membership
+- [x] Tamper-evident audit hash-chain prototype
+- [x] Fernet encryption helper for MFA secrets
+- [x] SQLAlchemy schema for users, projects, memberships, tasks, approvals, audit and agent runs
+- [x] Initial Alembic migration and SQLite migration tests
+- [x] Database-backed password + MFA login service and account lockout
+- [ ] Authentication routes, token revocation, rate limiting, password reset and MFA enrollment/rotation
+- [ ] First-Owner bootstrap and membership administration
+- [ ] Durable transactional approval service
+- [ ] Persistent audit append service with PostgreSQL row locking and external integrity checkpoints
+- [ ] Live PostgreSQL migration, concurrency, backup and restore tests
 
 ## Phase 2 — project and task orchestration
-- [ ] Multi-project registry with explicit GitHub repository allowlist
+- [ ] Multi-project registry backed by database and explicit GitHub repository allowlist
 - [ ] Task lifecycle, structured plans, budgets, cancellation and resumability
 - [ ] Agent handoff contracts and independent QA/Security gates
 - [ ] Provider response validation, token/cost limits, retries and telemetry
