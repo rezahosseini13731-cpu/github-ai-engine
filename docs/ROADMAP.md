@@ -30,9 +30,13 @@
 - [x] Database-backed project registration/list/detail endpoints
 - [x] Explicit repository allowlist enforcement for project registration
 - [x] Platform Owner project-membership assignment
-- [ ] Task lifecycle, structured plans, budgets, cancellation and resumability
+- [x] Task state machine with approval-gated execution and terminal states
+- [x] Project-scoped task create/list/cancel endpoints
+- [x] Token and cost budget enforcement with fail-closed overrun
+- [x] Project Owner approval inbox and decision endpoints
+- [ ] Task planner, structured plans, resumability and agent-run lifecycle
 - [ ] Agent handoff contracts and independent QA/Security gates
-- [ ] Provider response validation, token/cost limits, retries and telemetry
+- [ ] Provider response validation, token/cost telemetry, retries and orchestration
 
 ## Phase 3 — GitHub integration
 - [x] RS256 GitHub App JWT helper and scoped read-only installation-token broker
