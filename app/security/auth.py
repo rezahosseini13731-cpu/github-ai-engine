@@ -12,6 +12,8 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from jwt import InvalidTokenError
 
+from app.security.roles import Role
+
 _password_hasher = PasswordHasher()
 
 
@@ -48,11 +50,18 @@ def issue_access_token(
 ) -> str:
     if not user_id or expires_minutes < 1 or expires_minutes > 30:
         raise ValueError("Invalid access-token parameters")
+    try:
+        canonical_role = Role(role).value
+    except ValueError as exc:
+        raise ValueError("Unknown role") from exc
+    if any(not isinstance(item, str) or not item for item in project_ids):
+        raise ValueError("Project IDs must be non-empty strings")
+
     secret, issuer, audience = _jwt_config()
     now = datetime.now(timezone.utc)
     claims: dict[str, Any] = {
         "sub": user_id,
-        "role": role,
+        "role": canonical_role,
         "project_ids": sorted(set(project_ids)),
         "token_use": "access",
         "iss": issuer,
@@ -80,8 +89,14 @@ def decode_access_token(token: str) -> dict[str, Any]:
         raise AuthenticationError("Invalid or expired access token") from exc
     if claims.get("token_use") != "access":
         raise AuthenticationError("Token is not an access token")
-    if not isinstance(claims.get("project_ids"), list):
+    if not isinstance(claims.get("project_ids"), list) or any(
+        not isinstance(item, str) or not item for item in claims["project_ids"]
+    ):
         raise AuthenticationError("Invalid project scope")
+    try:
+        Role(claims.get("role", ""))
+    except ValueError as exc:
+        raise AuthenticationError("Invalid token role") from exc
     return claims
 
 
