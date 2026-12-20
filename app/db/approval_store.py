@@ -67,6 +67,10 @@ def decide_approval_record(
             raise LookupError("Approval request not found")
         if record.requested_by == approver_id:
             raise PermissionError("Requester cannot approve their own action")
+        approver = session.get(User, approver_id)
+        platform_owner = bool(
+            approver is not None and approver.is_active and approver.is_platform_owner
+        )
         owner_membership = session.scalar(
             select(ProjectMembership.id)
             .join(User, User.id == ProjectMembership.user_id)
@@ -77,7 +81,7 @@ def decide_approval_record(
                 User.is_active.is_(True),
             )
         )
-        if owner_membership is None:
+        if not platform_owner and owner_membership is None:
             raise PermissionError("An active Owner membership is required")
         if record.status != "pending":
             raise ValueError("Only pending approval requests can be decided")
