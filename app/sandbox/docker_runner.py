@@ -55,8 +55,8 @@ class DockerSandboxRunner:
         self.policy = policy
         self.container_uid = os.getuid() if container_uid is None else container_uid
         self.container_gid = os.getgid() if container_gid is None else container_gid
-        if self.container_uid <= 0:
-            raise ValueError("Sandbox containers must run as a non-root user")
+        if self.container_uid <= 0 or self.container_gid < 0:
+            raise ValueError("Sandbox containers must run as a non-root user with a valid group")
         if client is None:
             try:
                 import docker
@@ -71,8 +71,8 @@ class DockerSandboxRunner:
             path = Path(directory)
             if os.geteuid() == 0:
                 os.chown(path, self.container_uid, self.container_gid)
-            elif os.getuid() != self.container_uid:
-                raise RuntimeError("Workspace owner must match the non-root sandbox UID")
+            elif os.getuid() != self.container_uid or os.getgid() != self.container_gid:
+                raise RuntimeError("Workspace owner must match the non-root sandbox UID/GID")
             os.chmod(path, 0o700)
             yield path
 
@@ -145,5 +145,5 @@ class DockerSandboxRunner:
             if container is not None:
                 try:
                     container.remove(force=True)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    raise RuntimeError("Sandbox container cleanup failed; quarantine this job host") from exc
