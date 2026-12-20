@@ -45,7 +45,7 @@ class GitHubAppClient:
         self.timeout_seconds = timeout_seconds
 
     def _app_jwt(self) -> str:
-        if not self.app_id or not self.installation_id or not self.private_key:
+        if not self.app_id.isdigit() or not self.installation_id.isdigit() or not self.private_key:
             raise GitHubAppConfigurationError("GitHub App credentials are not configured")
         now = int(time.time())
         claims = {
@@ -100,6 +100,11 @@ class GitHubAppClient:
             raise RuntimeError("GitHub returned an invalid installation token")
         if not isinstance(expires_at_raw, str) or not isinstance(permissions, dict):
             raise RuntimeError("GitHub returned an invalid installation-token response")
+        if any(
+            key not in _READ_ONLY_PERMISSIONS or value not in {"read", "none"}
+            for key, value in permissions.items()
+        ):
+            raise RuntimeError("GitHub returned permissions outside the read-only contract")
         expires_at = datetime.fromisoformat(expires_at_raw.replace("Z", "+00:00"))
         if expires_at.tzinfo is None or expires_at <= datetime.now(timezone.utc):
             raise RuntimeError("GitHub returned an expired installation token")
