@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 
 import pytest
 
@@ -49,7 +50,7 @@ def test_sandbox_enforces_container_security_flags(tmp_path: Path) -> None:
     docker = FakeDocker(container)
     runner = DockerSandboxRunner(
         workspace_root=tmp_path, policy=SandboxPolicy(IMAGE),
-        client=docker, container_uid=10001, container_gid=10001,
+        client=docker, container_uid=os.getuid(), container_gid=os.getgid(),
     )
     with runner.workspace() as workspace:
         result = runner.run(workspace=workspace, command=["python", "-V"])
@@ -59,7 +60,7 @@ def test_sandbox_enforces_container_security_flags(tmp_path: Path) -> None:
         assert kwargs["read_only"] is True
         assert kwargs["cap_drop"] == ["ALL"]
         assert kwargs["security_opt"] == ["no-new-privileges:true"]
-        assert kwargs["user"] == "10001:10001"
+        assert kwargs["user"] == f"{os.getuid()}:{os.getgid()}"
         assert kwargs["pids_limit"] == 128
         assert set(kwargs["environment"]) == {"HOME", "TMPDIR", "PATH"}
         assert kwargs["volumes"][str(workspace)]["bind"] == "/workspace"
@@ -71,7 +72,7 @@ def test_sandbox_timeout_kills_and_removes_container(tmp_path: Path) -> None:
     container = FakeContainer(timeout=True)
     runner = DockerSandboxRunner(
         workspace_root=tmp_path, policy=SandboxPolicy(IMAGE),
-        client=FakeDocker(container), container_uid=10001, container_gid=10001,
+        client=FakeDocker(container), container_uid=os.getuid(), container_gid=os.getgid(),
     )
     with runner.workspace() as workspace:
         result = runner.run(workspace=workspace, command=["python", "-c", "pass"])
