@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.db.approval_store import (
     consume_approval_record, create_approval_record, decide_approval_record,
 )
-from app.db.models import Base, Project, ProjectMembership, User
+from app.db.models import AuditChainHead, Base, Project, ProjectMembership, User
 from app.security.auth import hash_password
 
 
@@ -21,6 +21,7 @@ def setup_database():
             Project(id="p1", name="Demo", repository_full_name="org/demo"),
         ])
         session.flush()
+        session.add(AuditChainHead(id=1, last_sequence=0, last_hash="0" * 64))
         session.add_all([
             ProjectMembership(user_id="owner-1", project_id="p1", role="owner"),
             ProjectMembership(user_id="dev-1", project_id="p1", role="developer"),
