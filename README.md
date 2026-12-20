@@ -43,6 +43,12 @@ Authentication endpoints:
 - `GET /auth/me`
 - `POST /auth/logout`
 
+Project endpoints (platform Owner registration is restricted to GITHUB_ALLOWED_REPOSITORIES):
+- `GET /projects`
+- `GET /projects/{project_id}`
+- `POST /projects`
+- `POST /projects/{project_id}/memberships`
+
 Health endpoint: `GET /health`.
 
 ## Security boundaries
