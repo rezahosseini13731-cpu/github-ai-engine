@@ -1,14 +1,19 @@
 from dotenv import load_dotenv
+
+# Load local development settings before importing modules that initialize configuration.
+load_dotenv(override=False)
+
 from fastapi import FastAPI
 
-# Load local development settings without overriding injected environment values.
-load_dotenv(override=False)
+from app.api.routes.auth import router as auth_router
 
 app = FastAPI(
     title="GitHub AI Engine",
     version="0.1.0",
     description="Private control plane for a human-supervised AI coding agent.",
 )
+
+app.include_router(auth_router)
 
 
 @app.get("/health", tags=["operations"])
