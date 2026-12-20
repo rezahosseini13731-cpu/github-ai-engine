@@ -25,7 +25,7 @@
 - Alembic migration applied to SQLite test database; metadata check found no schema drift.
 - Login/MFA, recovery-code consumption, account lockout, logout/revocation, bootstrap, project-role/allowlist boundaries, approval API/lifecycle, task state machine/API/budgets, audit-chain, GitHub App helper, runtime registry, and sandbox-policy/cleanup tests passed against local SQLite/mocked Docker/HTTP.
 - RFC 6238 TOTP known test vector passed.
-- GitHub Actions bootstrap workflow on develop passed; feature-branch workflow has not returned a run record, so that develop run is not counted as feature-branch validation.
+- GitHub Actions feature-branch CI run #166 (50693612294) passed: compileall succeeded and 72 tests passed, 1 warning. Job 156426273895; tested head commit e60959d6b29e243e4adb0c0c62fb5f27df0c03ea.
 - No live PostgreSQL instance, GitHub App installation, OpenHands/OpenCode run, or real Docker sandbox execution has been configured or tested.
 
 ## Not production-ready
