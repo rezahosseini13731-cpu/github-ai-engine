@@ -1,4 +1,4 @@
-from app.security.policy import Principal, authorize
+from app.security.policy import Principal, authorize, authorize_platform
 from app.security.roles import Action, Role
 
 
@@ -40,3 +40,15 @@ def test_merge_and_deploy_are_always_denied_to_agent() -> None:
 def test_inactive_principal_is_denied() -> None:
     principal = Principal("dev-1", {"project-a": Role.DEVELOPER}, active=False)
     assert not authorize(principal, "project-a", Action.VIEW_PROJECT).allowed
+
+
+def test_platform_owner_has_platform_management_scope() -> None:
+    principal = Principal("platform-owner", {}, platform_owner=True)
+    assert authorize_platform(principal, Action.MANAGE_PROJECTS).allowed
+    assert authorize(principal, "new-project", Action.VIEW_PROJECT).allowed
+    assert not authorize(principal, "new-project", Action.MERGE_PULL_REQUEST).allowed
+
+
+def test_project_owner_is_not_automatically_platform_owner() -> None:
+    principal = Principal("owner-1", {"project-a": Role.OWNER})
+    assert not authorize_platform(principal, Action.MANAGE_PROJECTS).allowed
