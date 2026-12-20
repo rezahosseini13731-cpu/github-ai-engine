@@ -22,12 +22,14 @@
 - [x] Initial Alembic migration and SQLite migration tests
 - [ ] Password reset, MFA enrollment/rotation and recovery-code reissue
 - [ ] IP/network rate limiting and abuse monitoring
-- [ ] Project/membership administration endpoints
+- [ ] User invitation/creation and staff onboarding
 - [ ] Integrate audit append into all security-sensitive operations and add external integrity checkpoints
 - [ ] Live PostgreSQL migration, concurrency, backup and restore tests
 
 ## Phase 2 — project and task orchestration
-- [ ] Multi-project registry backed by database and explicit GitHub repository allowlist
+- [x] Database-backed project registration/list/detail endpoints
+- [x] Explicit repository allowlist enforcement for project registration
+- [x] Platform Owner project-membership assignment
 - [ ] Task lifecycle, structured plans, budgets, cancellation and resumability
 - [ ] Agent handoff contracts and independent QA/Security gates
 - [ ] Provider response validation, token/cost limits, retries and telemetry
