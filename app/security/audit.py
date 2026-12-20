@@ -15,7 +15,7 @@ class AuditEvent:
     project_id: str | None
     action: str
     outcome: str
-    details: dict
+    details_json: str
     previous_hash: str
     event_hash: str
 
@@ -49,7 +49,9 @@ class AuditChain:
             "project_id": project_id,
             "action": action,
             "outcome": outcome,
-            "details": details or {},
+            "details_json": json.dumps(
+                details or {}, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ),
             "previous_hash": previous,
         }
         event = AuditEvent(**fields, event_hash=_canonical_hash(fields))
