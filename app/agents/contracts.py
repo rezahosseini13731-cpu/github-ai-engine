@@ -20,7 +20,8 @@ def _validate_workspace_path(value: str) -> str:
     if not value or "\x00" in value or "\\" in value:
         raise ValueError("Artifact paths must be normalized relative POSIX paths")
     path = PurePosixPath(value)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+    parts = value.split("/")
+    if path.is_absolute() or any(part in {"", ".", ".."} or ":" in part for part in parts):
         raise ValueError("Artifact paths must remain inside the task workspace")
     return value
 
@@ -88,6 +89,8 @@ class AgentOutput(BaseModel):
 
     @model_validator(mode="after")
     def validate_next_role(self):
+        if self.role not in _ALLOWED_HANDOFFS:
+            raise ValueError("Only specialist agent roles may emit agent output")
         if self.next_role is not None:
             allowed = _ALLOWED_HANDOFFS.get(self.role, frozenset())
             if self.next_role not in allowed:
