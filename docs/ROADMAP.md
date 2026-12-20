@@ -34,6 +34,7 @@
 - [x] Project-scoped task create/list/cancel endpoints
 - [x] Token and cost budget enforcement with fail-closed overrun
 - [x] Project Owner approval inbox and decision endpoints
+- [x] Provider-independent runtime adapter contract and explicit registry
 - [ ] Task planner, structured plans, resumability and agent-run lifecycle
 - [ ] Agent handoff contracts and independent QA/Security gates
 - [ ] Provider response validation, token/cost telemetry, retries and orchestration
@@ -47,10 +48,13 @@
 - [ ] No agent merge or deployment capability
 
 ## Phase 4 — execution engine and sandbox
-- [ ] Evaluate OpenHands SDK and OpenCode in a separate test harness
-- [ ] Select runtime adapter based on reproducible tests
-- [ ] Disposable per-task isolation; network, filesystem, CPU, memory and time restrictions
-- [ ] Adversarial sandbox and secret-exposure tests
+- [x] Desk review of OpenHands SDK and OpenCode with version-pinned evaluation targets
+- [x] Docker sandbox prototype with fail-closed network/filesystem/resource controls
+- [ ] Install and smoke-test pinned OpenHands SDK and OpenCode versions in isolated CI
+- [ ] Head-to-head synthetic coding benchmark using identical prompts and acceptance tests
+- [ ] Real Docker/rootless execution and adversarial escape/egress tests
+- [ ] Select runtime adapter based on reproducible results
+- [ ] Production-grade VM/microVM or equivalent isolation and workspace storage quotas
 
 ## Phase 5 — controlled pilot
 - [ ] Synthetic-only test project
