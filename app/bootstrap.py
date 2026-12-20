@@ -55,7 +55,7 @@ def bootstrap_initial_owner(
 def main() -> None:
     load_dotenv(override=False)
     username = os.environ.get("BOOTSTRAP_OWNER_USERNAME", "")
-    password = os.environ.get("BOOTSTRAP_OWNER_PASSWORD", "")
+    password = os.environ.pop("BOOTSTRAP_OWNER_PASSWORD", "")
     if not username or not password:
         raise SystemExit(
             "Set BOOTSTRAP_OWNER_USERNAME and BOOTSTRAP_OWNER_PASSWORD in the environment."
@@ -75,7 +75,7 @@ def main() -> None:
     print("Save these recovery codes offline. They are shown only once:")
     for code in credentials.recovery_codes:
         print(code)
-    print("Remove BOOTSTRAP_OWNER_PASSWORD from the environment after setup.")
+    print("Remove BOOTSTRAP_OWNER_PASSWORD from your .env file after setup.")
 
 
 if __name__ == "__main__":
