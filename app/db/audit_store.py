@@ -1,4 +1,3 @@
-from contextlib import nullcontext
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -88,5 +87,5 @@ def verify_audit_chain(session: Session) -> bool:
 
     head = session.get(AuditChainHead, 1)
     if head is None:
-        return not events
+        return False
     return head.last_sequence == expected_sequence - 1 and head.last_hash == previous_hash
