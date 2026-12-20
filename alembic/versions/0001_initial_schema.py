@@ -19,6 +19,7 @@ def upgrade() -> None:
         sa.Column("username", sa.String(100), nullable=False),
         sa.Column("password_hash", sa.String(255), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False),
+        sa.Column("is_platform_owner", sa.Boolean(), nullable=False),
         sa.Column("totp_secret_ciphertext", sa.Text(), nullable=True),
         sa.Column("totp_enabled", sa.Boolean(), nullable=False),
         sa.Column("recovery_code_hashes", sa.JSON(), nullable=False),
