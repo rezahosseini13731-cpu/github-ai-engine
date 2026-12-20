@@ -1,10 +1,7 @@
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 
-from app.db.models import (
-    ApprovalRecord, AuditChainHead, AuditEventRecord, Base, Project,
-    ProjectMembership, Task, User, AgentRun,
-)
+from app.db.models import Base, Project, ProjectMembership, User
 
 
 def test_database_schema_creates_expected_tables() -> None:
@@ -14,6 +11,7 @@ def test_database_schema_creates_expected_tables() -> None:
     assert {
         "users", "projects", "project_memberships", "tasks",
         "approval_records", "audit_chain_head", "audit_events", "agent_runs",
+        "revoked_tokens",
     }.issubset(tables)
 
 
