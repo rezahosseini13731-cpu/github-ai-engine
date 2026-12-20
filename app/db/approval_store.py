@@ -6,6 +6,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.db.audit_store import append_audit_event
 from app.db.models import ApprovalRecord, ProjectMembership, User
 from app.security.roles import Role
 
@@ -48,6 +49,11 @@ def create_approval_record(
     with _transaction(session):
         session.add(record)
         session.flush()
+        append_audit_event(
+            session, actor_id=requested_by, project_id=project_id,
+            action="approval.create", outcome="success",
+            details={"approval_id": record.id, "action": action, "payload_sha256": record.payload_sha256},
+        )
     return record
 
 
@@ -94,6 +100,11 @@ def decide_approval_record(
         record.status = decision
         record.approved_by = approver_id
         record.decided_at = now
+        append_audit_event(
+            session, actor_id=approver_id, project_id=record.project_id,
+            action="approval.decision", outcome=decision,
+            details={"approval_id": record.id, "requested_action": record.action},
+        )
         session.flush()
         return record
 
@@ -127,5 +138,10 @@ def consume_approval_record(
             raise ValueError("Approved payload does not match requested payload")
         record.status = "consumed"
         record.consumed_at = now
+        append_audit_event(
+            session, actor_id=actor_id, project_id=record.project_id,
+            action="approval.consume", outcome="success",
+            details={"approval_id": record.id, "requested_action": record.action},
+        )
         session.flush()
         return record
