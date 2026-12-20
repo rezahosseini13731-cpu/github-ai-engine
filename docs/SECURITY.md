@@ -4,22 +4,23 @@
 
 - Argon2 password hashing and verification.
 - Short-lived signed access tokens with project-specific role claims.
-- TOTP verification using standard-library primitives and hashed one-time recovery codes.
-- Fernet authenticated encryption for stored MFA secrets; the encryption key is injected through the environment.
+- TOTP verification, hashed one-time recovery codes, and Fernet authenticated encryption for stored MFA secrets.
 - Database-backed password + MFA login service with a five-failure, 15-minute account lockout.
 - Project-specific role authorization and explicit hard-deny rules for agent merge and deployment.
-- Owner approval primitives bound to exact canonical payload, project, action, expiry, and an active Owner membership for that project.
-- SQLAlchemy relational models and an initial Alembic migration for users, projects, memberships, tasks, approvals, audit chain, and agent runs.
-- In-memory audit-chain verification and a durable audit schema foundation.
+- Owner approval primitives bound to exact canonical payload, project, action, expiry, and Owner membership.
+- SQLAlchemy relational models and initial Alembic migration for users, projects, memberships, tasks, approvals, audit chain, and agent runs.
+- Persistent approval lifecycle service: active Owner membership check, exact action/project/payload binding, expiry, requester binding, and one-time consumption.
+- Persistent audit-chain append and verification service using a locked audit-chain-head row.
+- In-memory audit prototype retained for isolated unit tests.
 
 ## Required before any deployment
 
-- Add authentication routes and bearer-token middleware, token revocation, rate limiting, password reset, MFA enrollment/rotation, and recovery-code reissue.
+- Add authentication routes and bearer-token middleware, token revocation, IP/network rate limiting, password reset, MFA enrollment/rotation, and recovery-code reissue.
 - Add a secure first-Owner bootstrap CLI or one-time setup flow.
-- Persist approval transitions with transactional one-time consumption.
-- Implement audit append using a locked audit-chain-head row, independent integrity checkpoints, and database permissions that prevent update/delete.
+- Integrate audit append into every security-sensitive operation and restrict database update/delete permissions on audit tables.
+- Add independent audit integrity checkpoints outside the primary database.
 - Add project/membership CRUD endpoints with repository allowlisting and project-scoped authorization.
-- Verify the Alembic migration against a live PostgreSQL instance and test backup/restore.
+- Verify migrations, row-lock concurrency, and backup/restore against a live PostgreSQL instance.
 - Add secrets management, security headers, request-size limits, and operational monitoring.
 
 ## Non-negotiable controls
