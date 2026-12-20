@@ -1,4 +1,3 @@
-from contextlib import nullcontext
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
@@ -130,6 +129,8 @@ def record_usage(
         )
         if task is None:
             raise LookupError("Task not found")
+        if TaskStatus(task.status) != TaskStatus.RUNNING:
+            raise ValueError("Usage can only be recorded while a task is running")
         if TaskStatus(task.status) in {
             TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED,
             TaskStatus.REJECTED,
