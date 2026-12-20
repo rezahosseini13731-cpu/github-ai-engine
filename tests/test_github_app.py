@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import json
 
 import httpx
 import jwt
@@ -67,8 +68,9 @@ async def test_installation_token_is_scoped_and_read_only(
     assert result.permissions["contents"] == "read"
     assert "access_tokens" in seen["url"]
     assert seen["authorization"].startswith("Bearer ")
-    assert b'"repositories":["org/repo"]' in seen["payload"]
-    assert b'"contents":"read"' in seen["payload"]
+    payload = json.loads(seen["payload"])
+    assert payload["repositories"] == ["org/repo"]
+    assert payload["permissions"]["contents"] == "read"
 
 
 @pytest.mark.asyncio
