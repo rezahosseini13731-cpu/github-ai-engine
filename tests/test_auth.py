@@ -1,8 +1,10 @@
 import pytest
+import pyotp
 
 from app.security.auth import (
     AuthenticationError, consume_recovery_code, decode_access_token,
-    generate_recovery_codes, hash_password, issue_access_token, verify_password,
+    generate_recovery_codes, hash_password, issue_access_token, new_totp_secret,
+    verify_password, verify_totp,
 )
 
 
@@ -20,10 +22,23 @@ def test_jwt_requires_strong_secret_and_round_trips(monkeypatch: pytest.MonkeyPa
     assert claims["project_ids"] == ["p1", "p2"]
 
 
+def test_jwt_rejects_unknown_roles(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "x" * 48)
+    with pytest.raises(ValueError, match="Unknown role"):
+        issue_access_token(user_id="u1", role="superuser", project_ids=[])
+
+
 def test_jwt_fails_closed_without_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("JWT_SECRET", raising=False)
     with pytest.raises(RuntimeError, match="JWT_SECRET"):
         issue_access_token(user_id="owner-1", role="owner", project_ids=[])
+
+
+def test_totp_verification() -> None:
+    secret = new_totp_secret()
+    code = pyotp.TOTP(secret).now()
+    assert verify_totp(secret, code)
+    assert not verify_totp(secret, "not-a-code")
 
 
 def test_recovery_codes_are_one_time() -> None:
