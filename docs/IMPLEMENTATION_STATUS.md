@@ -15,23 +15,26 @@
 - Persistent audit-chain append and verification using a locked chain-head row.
 - Read-only GitHub App token broker with RS256 app JWT, repository allowlist enforcement, and permission response validation.
 - GitHub webhook HMAC-SHA256 signature verification helper.
-- Four specialist agent capability profiles, Cloudflare development provider adapter, SHA-pinned CI workflow, and local environment template.
+- Provider-independent runtime contract and explicit runtime registry.
+- Docker sandbox prototype with digest-pinned image, non-root user, no network, read-only root filesystem, dropped capabilities, no-new-privileges, CPU/memory/PID/time limits, bounded logs, and mandatory cleanup.
+- OpenHands SDK/OpenCode desk evaluation with pinned candidate versions; no engine selected.
 
 ## Validation status
 
-- Local verification mirror of fetched feature-branch source: **65 tests passed**.
+- Local verification mirror of fetched feature-branch source: **72 tests passed**.
 - Alembic migration applied to SQLite test database; metadata check found no schema drift.
-- Login/MFA, recovery-code consumption, account lockout, logout/revocation, bootstrap, project-role/allowlist boundaries, approval API/lifecycle, task state machine/API/budgets, audit-chain, and GitHub App helper tests passed against local SQLite/mocked HTTP.
+- Login/MFA, recovery-code consumption, account lockout, logout/revocation, bootstrap, project-role/allowlist boundaries, approval API/lifecycle, task state machine/API/budgets, audit-chain, GitHub App helper, runtime registry, and sandbox-policy/cleanup tests passed against local SQLite/mocked Docker/HTTP.
 - RFC 6238 TOTP known test vector passed.
 - GitHub Actions bootstrap workflow on develop passed; feature-branch workflow has not returned a run record, so that develop run is not counted as feature-branch validation.
-- No live PostgreSQL instance or GitHub App installation has been configured or tested.
+- No live PostgreSQL instance, GitHub App installation, OpenHands/OpenCode run, or real Docker sandbox execution has been configured or tested.
 
 ## Not production-ready
 
 - User invitation/creation, password reset, MFA enrollment/rotation, and IP/network rate limiting.
 - Audit integration into login/logout and all remaining sensitive actions, plus external integrity checkpoints.
 - GitHub App installation, webhook delivery/replay persistence, and repository inspection/PR operations.
-- Task planning/orchestration, specialist agent execution, sandbox lifecycle, and runtime engine selection.
+- Task planning/orchestration and specialist agent execution.
+- Real sandbox execution, hardened VM/microVM isolation, and runtime engine selection.
 
 ## Current policy
 
