@@ -14,6 +14,7 @@ class FakeContainer:
         self.timeout = timeout
         self.killed = False
         self.removed = False
+        self.remove_error = False
 
     def wait(self, timeout: int):
         if self.timeout:
@@ -27,6 +28,8 @@ class FakeContainer:
         self.killed = True
 
     def remove(self, force: bool):
+        if self.remove_error:
+            raise RuntimeError("synthetic cleanup failure")
         self.removed = force
 
 
@@ -103,3 +106,15 @@ def test_sandbox_rejects_root_container_user(tmp_path: Path) -> None:
             workspace_root=tmp_path, policy=SandboxPolicy(IMAGE),
             client=FakeDocker(FakeContainer()), container_uid=0, container_gid=0,
         )
+
+
+def test_sandbox_cleanup_failure_is_not_silenced(tmp_path: Path) -> None:
+    container = FakeContainer()
+    container.remove_error = True
+    runner = DockerSandboxRunner(
+        workspace_root=tmp_path, policy=SandboxPolicy(IMAGE),
+        client=FakeDocker(container), container_uid=os.getuid(), container_gid=os.getgid(),
+    )
+    with runner.workspace() as workspace:
+        with pytest.raises(RuntimeError, match="cleanup failed"):
+            runner.run(workspace=workspace, command=["true"])
