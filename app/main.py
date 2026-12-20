@@ -1,4 +1,8 @@
+from dotenv import load_dotenv
 from fastapi import FastAPI
+
+# Load local development settings without overriding injected environment values.
+load_dotenv(override=False)
 
 app = FastAPI(
     title="GitHub AI Engine",
