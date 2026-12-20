@@ -11,7 +11,7 @@ from app.security.roles import Role
 
 
 def owner(user_id: str = "owner-1") -> Principal:
-    return Principal(user_id, Role.OWNER, frozenset({"p1"}))
+    return Principal(user_id, {"p1": Role.OWNER})
 
 
 def test_owner_approval_is_bound_to_exact_payload_and_one_time() -> None:
@@ -37,8 +37,8 @@ def test_only_active_project_owner_can_approve() -> None:
         request_id="req-2", project_id="p1", requested_by="agent-1",
         action="create_pull_request", payload={},
     )
-    developer = Principal("dev-1", Role.DEVELOPER, frozenset({"p1"}))
-    wrong_project_owner = Principal("owner-2", Role.OWNER, frozenset({"p2"}))
+    developer = Principal("dev-1", {"p1": Role.DEVELOPER})
+    wrong_project_owner = Principal("owner-2", {"p2": Role.OWNER})
     with pytest.raises(PermissionError):
         decide_approval(request, approver=developer, decision=ApprovalStatus.APPROVED)
     with pytest.raises(PermissionError):
