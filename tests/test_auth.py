@@ -15,22 +15,25 @@ def test_password_hashing() -> None:
 
 def test_jwt_requires_strong_secret_and_round_trips(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JWT_SECRET", "x" * 48)
-    token = issue_access_token(user_id="owner-1", role="owner", project_ids=["p2", "p1"])
+    token = issue_access_token(
+        user_id="owner-1",
+        project_roles={"p1": "owner", "p2": "developer"},
+    )
     claims = decode_access_token(token)
     assert claims["sub"] == "owner-1"
-    assert claims["project_ids"] == ["p1", "p2"]
+    assert claims["project_roles"] == {"p1": "owner", "p2": "developer"}
 
 
-def test_jwt_rejects_unknown_roles(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_jwt_rejects_unknown_project_role(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JWT_SECRET", "x" * 48)
     with pytest.raises(ValueError, match="Unknown role"):
-        issue_access_token(user_id="u1", role="superuser", project_ids=[])
+        issue_access_token(user_id="u1", project_roles={"p1": "superuser"})
 
 
 def test_jwt_fails_closed_without_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("JWT_SECRET", raising=False)
     with pytest.raises(RuntimeError, match="JWT_SECRET"):
-        issue_access_token(user_id="owner-1", role="owner", project_ids=[])
+        issue_access_token(user_id="owner-1", project_roles={"p1": "owner"})
 
 
 def test_totp_verification() -> None:
