@@ -3,7 +3,7 @@ import uuid
 
 from sqlalchemy import (
     Boolean, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String,
-    Text, UniqueConstraint,
+    Text, UniqueConstraint, text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -22,6 +22,13 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        Index(
+            "uq_users_single_platform_owner", "is_platform_owner", unique=True,
+            postgresql_where=text("is_platform_owner = true"),
+            sqlite_where=text("is_platform_owner = 1"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     username: Mapped[str] = mapped_column(String(100), unique=True, index=True)
