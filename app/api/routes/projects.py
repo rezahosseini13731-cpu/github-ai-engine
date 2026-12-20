@@ -16,7 +16,7 @@ from app.security.roles import Action, Role
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 _PROJECT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
-_REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_REPOSITORY = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,37}[A-Za-z0-9])?/[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,98}[A-Za-z0-9])?$")
 _BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,198}$")
 
 
@@ -105,6 +105,8 @@ def create_project(
     session: Session = Depends(get_db),
 ) -> ProjectResponse:
     _require_platform_owner(principal, Action.MANAGE_PROJECTS)
+    if not payload.name.strip():
+        raise HTTPException(status_code=422, detail="Project name is required")
     repository = payload.repository_full_name.strip().lower()
     if not _REPOSITORY.fullmatch(repository):
         raise HTTPException(status_code=422, detail="Invalid GitHub repository name")
