@@ -17,6 +17,7 @@ dependencies = [
   "alembic>=1.13,<2",
   "psycopg[binary]>=3.2,<4",
   "cryptography>=43,<47",
+  "python-dotenv>=1.0,<2",
 ]
 
 [project.optional-dependencies]
