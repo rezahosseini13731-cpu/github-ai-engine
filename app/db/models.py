@@ -27,6 +27,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_platform_owner: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     totp_secret_ciphertext: Mapped[str | None] = mapped_column(Text, nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     recovery_code_hashes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
