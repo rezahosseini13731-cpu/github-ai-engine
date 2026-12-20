@@ -63,8 +63,6 @@ def decide_approval(
 ) -> ApprovalRequest:
     if not approver.active or approver.project_roles.get(request.project_id) != Role.OWNER:
         raise PermissionError("An active Owner identity is required")
-    if request.project_id not in approver.project_ids:
-        raise PermissionError("Owner is not authorized for this project")
     if approver.user_id == request.requested_by:
         raise PermissionError("Requester cannot approve their own action")
     if decision not in (ApprovalStatus.APPROVED, ApprovalStatus.REJECTED):
