@@ -13,13 +13,16 @@
 - [x] Project-specific role and project-scope authorization
 - [x] Encrypted storage helper for MFA secrets
 - [x] Database-backed password + MFA login service and account lockout
+- [x] Single platform Owner bootstrap with one-time TOTP and recovery-code display
+- [x] Login, current-user and logout endpoints with token revocation
 - [x] Expiring Owner approval primitive bound to exact payload, project, action and Owner membership
 - [x] Persistent approval lifecycle with one-time, requester-bound consumption
 - [x] Persistent audit-chain append and verification with database row locking
-- [x] SQLAlchemy schema for users, projects, memberships, tasks, approvals, audit and agent runs
+- [x] SQLAlchemy schema for users, projects, memberships, tasks, approvals, audit, agent runs and revoked tokens
 - [x] Initial Alembic migration and SQLite migration tests
-- [ ] Authentication routes, token revocation, rate limiting, password reset and MFA enrollment/rotation
-- [ ] First-Owner bootstrap and membership administration
+- [ ] Password reset, MFA enrollment/rotation and recovery-code reissue
+- [ ] IP/network rate limiting and abuse monitoring
+- [ ] Project/membership administration endpoints
 - [ ] Integrate audit append into all security-sensitive operations and add external integrity checkpoints
 - [ ] Live PostgreSQL migration, concurrency, backup and restore tests
 
