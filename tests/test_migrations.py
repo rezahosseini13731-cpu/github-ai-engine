@@ -8,6 +8,7 @@ def test_initial_migration_builds_schema_and_audit_genesis(tmp_path, monkeypatch
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{database_path}")
     config = Config("alembic.ini")
     command.upgrade(config, "head")
+    command.check(config)
 
     engine = create_engine(f"sqlite:///{database_path}")
     tables = set(inspect(engine).get_table_names())
