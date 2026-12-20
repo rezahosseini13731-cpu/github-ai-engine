@@ -12,9 +12,7 @@ def test_initial_migration_builds_schema_and_audit_genesis(tmp_path, monkeypatch
 
     engine = create_engine(f"sqlite:///{database_path}")
     tables = set(inspect(engine).get_table_names())
-    assert "users" in tables
-    assert "project_memberships" in tables
-    assert "audit_events" in tables
+    assert {"users", "project_memberships", "audit_events", "revoked_tokens"}.issubset(tables)
     with engine.connect() as connection:
         row = connection.execute(
             text("SELECT id, last_sequence, last_hash FROM audit_chain_head WHERE id = 1")
