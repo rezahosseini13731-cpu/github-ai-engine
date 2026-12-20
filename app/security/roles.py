@@ -12,6 +12,7 @@ class Role(StrEnum):
 class Action(StrEnum):
     VIEW_PROJECT = "view_project"
     PLAN_TASK = "plan_task"
+    CANCEL_TASK = "cancel_task"
     PROPOSE_CODE_CHANGE = "propose_code_change"
     RUN_TESTS = "run_tests"
     REVIEW_SECURITY = "review_security"
