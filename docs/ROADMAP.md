@@ -11,16 +11,16 @@
 ## Phase 1 — security and persistence
 - [x] Argon2 password hashing, short-lived JWT, TOTP and one-time recovery-code primitives
 - [x] Project-specific role and project-scope authorization
+- [x] Encrypted storage helper for MFA secrets
+- [x] Database-backed password + MFA login service and account lockout
 - [x] Expiring Owner approval primitive bound to exact payload, project, action and Owner membership
-- [x] Tamper-evident audit hash-chain prototype
-- [x] Fernet encryption helper for MFA secrets
+- [x] Persistent approval lifecycle with one-time, requester-bound consumption
+- [x] Persistent audit-chain append and verification with database row locking
 - [x] SQLAlchemy schema for users, projects, memberships, tasks, approvals, audit and agent runs
 - [x] Initial Alembic migration and SQLite migration tests
-- [x] Database-backed password + MFA login service and account lockout
 - [ ] Authentication routes, token revocation, rate limiting, password reset and MFA enrollment/rotation
 - [ ] First-Owner bootstrap and membership administration
-- [ ] Durable transactional approval service
-- [ ] Persistent audit append service with PostgreSQL row locking and external integrity checkpoints
+- [ ] Integrate audit append into all security-sensitive operations and add external integrity checkpoints
 - [ ] Live PostgreSQL migration, concurrency, backup and restore tests
 
 ## Phase 2 — project and task orchestration
