@@ -34,7 +34,7 @@ def test_developer_cannot_handoff_to_owner() -> None:
         )
 
 
-@pytest.mark.parametrize("path", ["../secret.txt", "/etc/passwd", "src\\..\\secret", ""])
+@pytest.mark.parametrize("path", ["../secret.txt", "/etc/passwd", "src\\..\\secret", "", ".", "src/./file", "src//file", "C:/secret.txt"])
 def test_agent_output_rejects_paths_outside_workspace(path: str) -> None:
     with pytest.raises(ValidationError):
         AgentOutput(
@@ -57,3 +57,8 @@ def test_agent_output_rejects_unexpected_side_effect_fields() -> None:
             role=Role.DEVELOPER, status="succeeded", summary="done",
             merge=True,
         )
+
+
+def test_human_owner_cannot_impersonate_specialist_agent() -> None:
+    with pytest.raises(ValidationError):
+        AgentOutput(role=Role.OWNER, status="succeeded", summary="pretend to be agent")
