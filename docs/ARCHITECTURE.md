@@ -41,9 +41,9 @@ Proposed patch -> Owner-reviewed Pull Request
 
 ## Current implementation boundary
 
-The repository contains a minimal FastAPI health endpoint, a provider interface and Cloudflare adapter, security primitives, project-specific authorization, Owner approval primitives, specialist role profiles, SQLAlchemy models, an initial Alembic migration, encrypted MFA-secret helpers, and a database-backed login service with lockout.
+The repository contains a minimal FastAPI health endpoint, a provider interface and Cloudflare adapter, security primitives, project-specific authorization, database-backed password + MFA login, encrypted MFA secret storage, expiring approval primitives, a persistent approval lifecycle service, a persistent audit-chain append/verification service, specialist role profiles, SQLAlchemy models, and an initial Alembic migration.
 
-Authentication middleware/routes, first-Owner bootstrap, durable approval transitions, persistent audit append service, GitHub App integration, repository checkout, sandbox execution, and end-to-end task orchestration are not implemented yet. PostgreSQL connectivity has not been validated against a live server.
+Authentication middleware/routes, first-Owner bootstrap, token revocation, project/membership CRUD endpoints, GitHub App integration, repository checkout, sandbox execution, and end-to-end task orchestration are not implemented yet. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
 
 ## Design decisions
 
