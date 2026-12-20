@@ -36,7 +36,10 @@ def authenticate(
 
         if user is None or not user.is_active:
             failure = True
-        elif user.locked_until is not None and user.locked_until > now:
+        elif user.locked_until is not None and (
+            user.locked_until.replace(tzinfo=timezone.utc)
+            if user.locked_until.tzinfo is None else user.locked_until
+        ) > now:
             locked = True
         elif not verify_password(password, user.password_hash):
             failure = True
