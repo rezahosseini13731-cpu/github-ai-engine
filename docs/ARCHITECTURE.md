@@ -3,11 +3,11 @@
 ## Intended system
 
 ```text
-Owner / Human
-   | authenticated session + explicit approvals
+Platform Owner
+   | bootstrap + MFA login + short-lived revocable JWT
    v
 FastAPI control plane
-   |-- Identity, MFA, project-specific roles
+   |-- Identity, MFA, project-specific role resolution
    |-- PostgreSQL: users, memberships, projects, tasks, approvals, audit, runs
    |-- Task planner and lifecycle
    |-- Specialist agents: PM / Developer / QA / Security
@@ -38,17 +38,19 @@ Proposed patch -> Owner-reviewed Pull Request
 - Write operations and PR creation require an Owner approval decision bound to the exact payload.
 - Agent merge and deployment actions are denied regardless of agent role.
 - Project membership and role are explicit per project; a role in one project grants no authority in another.
+- Platform Owner authority is distinct from project Owner membership and is limited to platform administration plus project access.
 
 ## Current implementation boundary
 
-The repository contains a minimal FastAPI health endpoint, a provider interface and Cloudflare adapter, security primitives, project-specific authorization, database-backed password + MFA login, encrypted MFA secret storage, expiring approval primitives, a persistent approval lifecycle service, a persistent audit-chain append/verification service, specialist role profiles, SQLAlchemy models, and an initial Alembic migration.
+The repository contains a FastAPI health endpoint, login/current-user/logout routes, first platform Owner bootstrap, bearer-token validation and revocation, project-specific role resolution, password + MFA login with lockout, encrypted MFA secret storage, persistent approval lifecycle, persistent audit-chain append/verification, SQLAlchemy models, and an initial Alembic migration.
 
-Authentication middleware/routes, first-Owner bootstrap, token revocation, project/membership CRUD endpoints, GitHub App integration, repository checkout, sandbox execution, and end-to-end task orchestration are not implemented yet. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
+Password reset, MFA enrollment/rotation, rate limiting, project/membership administration endpoints, full audit integration, GitHub App integration, repository checkout, sandbox execution, and end-to-end task orchestration are not implemented yet. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
 
 ## Design decisions
 
 - Multi-project by design; HOSSEINI is only a future pilot project.
 - Project roles are assigned per membership, not globally.
+- A single platform Owner bootstraps the system; project Owners remain separate memberships.
 - PostgreSQL is the target durable database; SQLite is used only for local tests.
 - Keep model providers replaceable.
 - Keep the control plane separate from the execution runtime.
