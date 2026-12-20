@@ -14,9 +14,10 @@
 - Platform Owner project registration, project-scoped listing/details, and membership assignment; repository registration is constrained by an explicit environment allowlist.
 - Task state machine, project-scoped task create/list/cancel routes, token/cost budgets, and fail-closed budget enforcement.
 - Project Owner approval inbox and decision routes; approval creation, decision, and one-time consumption are persistently audited.
-- Persistent approval lifecycle service with active Owner membership/platform Owner check, exact canonical payload, project, action, expiry, requester binding, and one-time consumption.
 - Persistent audit-chain append and verification service using a locked audit-chain-head row.
 - GitHub App RS256 JWT creation, read-only installation-token scoping to registered repositories, and webhook HMAC-SHA256 signature verification. No app is installed or connected yet.
+- Provider-independent runtime contract and explicit runtime registry; no engine is selected by default.
+- Docker sandbox prototype with digest-pinned image requirement, non-root container user, network disabled, read-only root filesystem, dropped capabilities, no-new-privileges, resource limits, bounded logs, and mandatory cleanup.
 
 ## Required before any deployment
 
@@ -26,6 +27,8 @@
 - Add independent audit integrity checkpoints outside the primary database.
 - Verify migrations, row-lock concurrency, and backup/restore against a live PostgreSQL instance.
 - Configure a real GitHub App with only the required read-only permissions for the first integration test.
+- Run the sandbox on a separate host using rootless Docker or a stronger VM/microVM boundary; perform real adversarial escape and egress tests.
+- Build and pin a reviewed sandbox image by digest; enforce workspace storage quotas.
 - Add secrets management, TLS termination, security headers, request-size limits, and operational monitoring.
 
 ## Non-negotiable controls
@@ -39,4 +42,4 @@
 - Require Owner approval for writes and external side effects. Agent merge and deployment remain disabled.
 - Apply network egress restrictions, CPU/memory/time limits, filesystem isolation, and cleanup to job runners.
 
-**This repository is not deployable yet.** No operational GitHub connection, sandbox, or live PostgreSQL database is configured.
+**This repository is not deployable yet.** No operational GitHub connection, sandbox image, Docker execution host, or live PostgreSQL database is configured.
