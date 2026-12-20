@@ -80,6 +80,13 @@ class Task(Base):
     requested_by: Mapped[str] = mapped_column(String(100), nullable=False)
     assigned_role: Mapped[str | None] = mapped_column(String(32), nullable=True)
     max_cost_usd: Mapped[float | None] = mapped_column(Numeric(10, 4), nullable=True)
+    max_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    spent_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    spent_cost_usd: Mapped[float] = mapped_column(Numeric(10, 6), default=0, nullable=False)
+    failure_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    branch_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    pull_request_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)
 
