@@ -29,13 +29,13 @@ ALLOWED_TRANSITIONS: dict[TaskStatus, frozenset[TaskStatus]] = {
     TaskStatus.RUNNING: frozenset({
         TaskStatus.QA, TaskStatus.FAILED, TaskStatus.CANCELLED,
     }),
-    TaskStatus.QA: frozenset({TaskStatus.SECURITY_REVIEW, TaskStatus.FAILED}),
-    TaskStatus.SECURITY_REVIEW: frozenset({TaskStatus.PR_READY, TaskStatus.FAILED}),
+    TaskStatus.QA: frozenset({TaskStatus.SECURITY_REVIEW, TaskStatus.FAILED, TaskStatus.CANCELLED}),
+    TaskStatus.SECURITY_REVIEW: frozenset({TaskStatus.PR_READY, TaskStatus.FAILED, TaskStatus.CANCELLED}),
     TaskStatus.PR_READY: frozenset({
-        TaskStatus.AWAITING_OWNER_REVIEW, TaskStatus.FAILED,
+        TaskStatus.AWAITING_OWNER_REVIEW, TaskStatus.FAILED, TaskStatus.CANCELLED,
     }),
     TaskStatus.AWAITING_OWNER_REVIEW: frozenset({
-        TaskStatus.COMPLETED, TaskStatus.FAILED,
+        TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED,
     }),
     TaskStatus.REJECTED: frozenset(),
     TaskStatus.COMPLETED: frozenset(),
