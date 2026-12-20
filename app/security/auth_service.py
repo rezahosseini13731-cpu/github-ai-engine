@@ -70,13 +70,14 @@ def authenticate(
                     )
                 ).all()
                 project_roles = {project_id: role for project_id, role in memberships}
-                if not project_roles:
+                if not project_roles and not user.is_platform_owner:
                     failure = True
                 else:
                     user.failed_login_attempts = 0
                     user.locked_until = None
                     token = issue_access_token(
-                        user_id=user.id, project_roles=project_roles
+                        user_id=user.id, project_roles=project_roles,
+                        platform_owner=user.is_platform_owner,
                     )
 
         if failure and user is not None:
