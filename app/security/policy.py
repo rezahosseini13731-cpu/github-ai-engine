@@ -21,7 +21,7 @@ class PolicyDecision:
 _ROLE_ACTIONS: dict[Role, frozenset[Action]] = {
     Role.OWNER: frozenset(Action) - frozenset({Action.MANAGE_PROJECTS, Action.MANAGE_USERS}),
     Role.PROJECT_MANAGER: frozenset({
-        Action.VIEW_PROJECT, Action.PLAN_TASK, Action.READ_AUDIT,
+        Action.VIEW_PROJECT, Action.PLAN_TASK, Action.CANCEL_TASK, Action.READ_AUDIT,
     }),
     Role.DEVELOPER: frozenset({
         Action.VIEW_PROJECT, Action.PROPOSE_CODE_CHANGE, Action.CREATE_PULL_REQUEST,
