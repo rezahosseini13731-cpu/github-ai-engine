@@ -8,11 +8,12 @@
 - One-time initial platform Owner bootstrap; the database enforces at most one platform Owner.
 - Database-backed password + MFA login service with a five-failure, 15-minute account lockout.
 - Bearer-token authentication dependencies and login, current-user, and logout API routes.
-- Project-specific role authorization and explicit hard-deny rules for agent merge and deployment.
-- Owner approval primitives bound to exact canonical payload, project, action, expiry, and Owner membership.
+- Project-specific role authorization; platform administration is restricted to the platform Owner.
+- Explicit hard-deny rules for agent merge and deployment.
 - SQLAlchemy relational models and initial Alembic migration for users, projects, memberships, tasks, approvals, audit chain, agent runs, and revoked tokens.
-- Persistent approval lifecycle service: active Owner membership or platform Owner check, exact action/project/payload binding, expiry, requester binding, and one-time consumption.
+- Persistent approval lifecycle service with active Owner membership/platform Owner check, exact action/project/payload binding, expiry, requester binding, and one-time consumption.
 - Persistent audit-chain append and verification service using a locked audit-chain-head row.
+- GitHub App RS256 JWT creation, read-only installation-token scoping to registered repositories, and webhook HMAC-SHA256 signature verification. No app is installed or connected yet.
 
 ## Required before any deployment
 
@@ -22,6 +23,7 @@
 - Integrate audit append into every security-sensitive operation and restrict database update/delete permissions on audit tables.
 - Add independent audit integrity checkpoints outside the primary database.
 - Verify migrations, row-lock concurrency, and backup/restore against a live PostgreSQL instance.
+- Configure a real GitHub App with only the required read-only permissions for the first integration test.
 - Add secrets management, TLS termination, security headers, request-size limits, and operational monitoring.
 
 ## Non-negotiable controls
