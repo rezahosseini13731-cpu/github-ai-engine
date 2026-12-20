@@ -17,6 +17,7 @@ from app.security.roles import Action, Role
 router = APIRouter(prefix="/projects", tags=["projects"])
 _PROJECT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
 _REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,198}$")
 
 
 class ProjectCreateRequest(BaseModel):
@@ -114,7 +115,13 @@ def create_project(
     }
     if repository not in allowlist:
         raise HTTPException(status_code=403, detail="Repository is not on the configured allowlist")
-    if not payload.default_branch or payload.default_branch.startswith("/") or ".." in payload.default_branch:
+    if (
+        not _BRANCH.fullmatch(payload.default_branch)
+        or ".." in payload.default_branch
+        or "//" in payload.default_branch
+        or "@{" in payload.default_branch
+        or payload.default_branch.endswith(("/", ".", ".lock"))
+    ):
         raise HTTPException(status_code=422, detail="Invalid default branch")
 
     project = Project(
