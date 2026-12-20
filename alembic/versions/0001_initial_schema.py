@@ -132,8 +132,18 @@ def upgrade() -> None:
     )
     op.create_index("ix_agent_runs_task_status", "agent_runs", ["task_id", "status"])
 
+    op.create_table(
+        "revoked_tokens",
+        sa.Column("jti", sa.String(64), primary_key=True),
+        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=False),
+    )
+    op.create_index("ix_revoked_tokens_expires_at", "revoked_tokens", ["expires_at"])
+
 
 def downgrade() -> None:
+    op.drop_index("ix_revoked_tokens_expires_at", table_name="revoked_tokens")
+    op.drop_table("revoked_tokens")
     op.drop_index("ix_agent_runs_task_status", table_name="agent_runs")
     op.drop_table("agent_runs")
     op.drop_table("audit_events")
