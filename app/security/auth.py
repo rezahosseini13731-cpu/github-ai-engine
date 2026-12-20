@@ -1,13 +1,17 @@
 """Security primitives. Persistence and account lifecycle are intentionally separate."""
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import os
 import secrets
+import struct
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import jwt
-import pyotp
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from jwt import InvalidTokenError
@@ -101,13 +105,30 @@ def decode_access_token(token: str) -> dict[str, Any]:
 
 
 def new_totp_secret() -> str:
-    return pyotp.random_base32()
+    return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
 
 
-def verify_totp(secret: str, code: str) -> bool:
+def _totp_code(secret: str, counter: int) -> str:
+    padded = secret + "=" * ((8 - len(secret) % 8) % 8)
+    key = base64.b32decode(padded, casefold=True)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    binary = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
+    return f"{binary % 1_000_000:06d}"
+
+
+def verify_totp(secret: str, code: str, *, at_time: float | None = None) -> bool:
     if not code.isdigit() or len(code) != 6:
         return False
-    return pyotp.TOTP(secret).verify(code, valid_window=1)
+    timestamp = time.time() if at_time is None else at_time
+    counter = int(timestamp // 30)
+    try:
+        return any(
+            hmac.compare_digest(_totp_code(secret, counter + drift), code)
+            for drift in (-1, 0, 1)
+        )
+    except (ValueError, base64.binascii.Error):
+        return False
 
 
 def generate_recovery_codes(count: int = 10) -> tuple[list[str], list[str]]:
