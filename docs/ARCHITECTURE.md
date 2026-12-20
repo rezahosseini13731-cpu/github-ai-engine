@@ -12,7 +12,7 @@ FastAPI control plane
    |-- Task planner and lifecycle
    |-- Specialist agents: PM / Developer / QA / Security
    |-- Provider interface (Cloudflare GLM-4.7-Flash for development)
-   |-- GitHub App adapter (least privilege)
+   |-- GitHub App adapter (least privilege, read-only first)
    |-- Approval service + durable audit trail
    |
    | signed, scoped, short-lived job request
@@ -35,6 +35,7 @@ Proposed patch -> Owner-reviewed Pull Request
 - Model output, repository files, issues, pull-request text, and dependency metadata are untrusted input.
 - Structured model output must be schema-validated and checked against deterministic policy before any side effect.
 - GitHub credentials are short-lived where possible and scoped to explicitly registered repositories.
+- Initial GitHub App tokens are restricted to the registered repository list and read-only permissions.
 - Write operations and PR creation require an Owner approval decision bound to the exact payload.
 - Agent merge and deployment actions are denied regardless of agent role.
 - Project membership and role are explicit per project; a role in one project grants no authority in another.
@@ -42,9 +43,9 @@ Proposed patch -> Owner-reviewed Pull Request
 
 ## Current implementation boundary
 
-The repository contains a FastAPI health endpoint, login/current-user/logout routes, first platform Owner bootstrap, bearer-token validation and revocation, project-specific role resolution, password + MFA login with lockout, encrypted MFA secret storage, persistent approval lifecycle, persistent audit-chain append/verification, SQLAlchemy models, and an initial Alembic migration.
+The repository contains FastAPI health and authentication routes, first platform Owner bootstrap, bearer-token validation/revocation, project-specific role resolution, password + MFA login with lockout, encrypted MFA secret storage, persistent approval lifecycle, persistent audit-chain append/verification, SQLAlchemy models and an initial Alembic migration. It also contains a GitHub App token broker that creates scoped read-only installation tokens and a webhook signature verifier.
 
-Password reset, MFA enrollment/rotation, rate limiting, project/membership administration endpoints, full audit integration, GitHub App integration, repository checkout, sandbox execution, and end-to-end task orchestration are not implemented yet. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
+The GitHub App is not installed or connected; no repository read/write operation has been executed. Password reset, MFA enrollment/rotation, rate limiting, project/membership CRUD, full audit integration, repository checkout, sandbox execution, and end-to-end task orchestration remain incomplete. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
 
 ## Design decisions
 
@@ -52,6 +53,7 @@ Password reset, MFA enrollment/rotation, rate limiting, project/membership admin
 - Project roles are assigned per membership, not globally.
 - A single platform Owner bootstraps the system; project Owners remain separate memberships.
 - PostgreSQL is the target durable database; SQLite is used only for local tests.
+- GitHub App integration starts read-only and repository-scoped.
 - Keep model providers replaceable.
 - Keep the control plane separate from the execution runtime.
 - Evaluate OpenHands SDK and OpenCode behind a common runtime interface before selecting either.
