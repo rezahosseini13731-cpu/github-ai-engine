@@ -52,3 +52,9 @@ def test_platform_owner_has_platform_management_scope() -> None:
 def test_project_owner_is_not_automatically_platform_owner() -> None:
     principal = Principal("owner-1", {"project-a": Role.OWNER})
     assert not authorize_platform(principal, Action.MANAGE_PROJECTS).allowed
+
+
+def test_project_owner_cannot_manage_platform_users_or_projects() -> None:
+    principal = Principal("owner-1", {"project-a": Role.OWNER})
+    assert not authorize(principal, "project-a", Action.MANAGE_PROJECTS).allowed
+    assert not authorize(principal, "project-a", Action.MANAGE_USERS).allowed
