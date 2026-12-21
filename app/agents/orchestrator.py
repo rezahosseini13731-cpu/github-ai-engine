@@ -30,17 +30,26 @@ def validate_handoff_for_task(
     return handoff
 
 
-def validate_output_for_handoff(
+def validate_output_identity(
     output: AgentOutput,
     handoff: AgentHandoff,
 ) -> AgentOutput:
-    """Ensure an agent response belongs to the exact handoff that authorized it."""
+    """Validate task, project, step, context, and assigned-role identity."""
     if output.task_id != handoff.task_id or output.project_id != handoff.project_id:
         raise PermissionError("Agent output is outside the authorized task/project scope")
     if output.step_id != handoff.step_id or output.context_sha256 != handoff.context_sha256:
         raise PermissionError("Agent output does not match the authorized step/context")
     if output.role != handoff.to_role:
         raise PermissionError("Agent output role does not match the assigned specialist")
+    return output
+
+
+def validate_output_for_handoff(
+    output: AgentOutput,
+    handoff: AgentHandoff,
+) -> AgentOutput:
+    """Validate identity and per-run usage ceilings."""
+    validate_output_identity(output, handoff)
     if output.input_tokens + output.output_tokens > handoff.max_tokens:
         raise PermissionError("Agent output exceeded its token budget")
     if output.cost_usd > handoff.max_cost_usd:
