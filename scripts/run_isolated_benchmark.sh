@@ -16,13 +16,15 @@ case "$CANDIDATE" in openhands|opencode) ;; *) echo "Unsupported candidate"; exi
 
 RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${CANDIDATE}"
 ORIGIN="${RUNTIME_GATEWAY_ORIGIN%/}"
-SOCKET="${RUNNER_TEMP}/gateway-${RUN_ID}.sock"
+SOCKET_DIR="${RUNNER_TEMP}/gateway-socket-${RUN_ID}"
+SOCKET="${SOCKET_DIR}/gateway.sock"
 METRICS="${RUNNER_TEMP}/gateway-${RUN_ID}.jsonl"
 RESULTS="${RUNNER_TEMP}/${CANDIDATE}-results.jsonl"
 BROKER_LOG="${RUNNER_TEMP}/gateway-${RUN_ID}.log"
 STARTER="${RUNNER_TEMP}/${CANDIDATE}-starter"
 ARTIFACT_DIR="${GITHUB_WORKSPACE}/benchmark-artifacts/${CANDIDATE}"
-mkdir -p "$STARTER" "$ARTIFACT_DIR"
+mkdir -p "$STARTER" "$ARTIFACT_DIR" "$SOCKET_DIR"
+chmod 755 "$SOCKET_DIR"
 cp -a benchmarks/fixtures/text-metrics/. "$STARTER/"
 chmod -R a+rwX "$STARTER"
 : > "$METRICS"
@@ -128,8 +130,7 @@ for repetition in 1 2 3; do
     --name "$PROXY_NAME" --network none --user 10002:10002 --read-only \
     --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 \
     --memory 128m --cpus 0.25 \
-    --tmpfs /run:rw,nosuid,nodev,size=1m,uid=10002,gid=10002 \
-    --mount "type=bind,src=${SOCKET},dst=/run/gateway.sock" \
+    --mount "type=bind,src=${SOCKET_DIR},dst=/run,readonly" \
     --entrypoint socat "$IMAGE" \
     TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/gateway.sock \
     >/dev/null
