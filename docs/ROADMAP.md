@@ -23,13 +23,16 @@
 - [ ] No automatic merge or deployment
 
 ## Phase 3 — isolated execution
-- [ ] Evaluate OpenHands SDK and OpenCode in a separate test harness
-- [ ] Select disposable sandbox architecture
-- [ ] Network, filesystem, CPU, memory, and time restrictions
-- [ ] Test collection and security review
+- [x] Create synthetic benchmark fixture and independent acceptance evaluator
+- [x] Prepare separate OpenHands SDK and OpenCode candidate images
+- [x] Implement disposable-VM, no-network candidate containers and restricted model broker
+- [ ] Pass adversarial isolation probe on the actual GitHub runner image
+- [ ] Execute three controlled runs per candidate
+- [ ] Review correctness, cost/usage, reliability, and security evidence
+- [ ] Select the execution architecture only after reviewing measured results
 
 ## Phase 4 — controlled pilot
-- [ ] Synthetic-only test project
-- [ ] Adversarial and failure-mode tests
+- [x] Synthetic-only test project prepared
+- [ ] Adversarial and failure-mode tests reviewed
 - [ ] Human review of every proposed change
 - [ ] HOSSEINI considered only after independent validation and explicit connection approval
