@@ -1,6 +1,6 @@
 """Execute untrusted candidate code only inside the no-network evaluator container."""
 from __future__ import annotations
-import json, os, pytest
+import contextlib, io, json, os, pytest
 
 class ResultCounter:
     def __init__(self) -> None:
@@ -18,7 +18,9 @@ class ResultCounter:
 def main() -> None:
     os.environ["BENCHMARK_TARGET_PATH"] = "/candidate/text_metrics.py"
     counter = ResultCounter()
-    exit_code = int(pytest.main(["-q", "/opt/evaluator/test_text_metrics.py"], plugins=[counter]))
+    captured_out, captured_err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(captured_out), contextlib.redirect_stderr(captured_err):
+        exit_code = int(pytest.main(["-q", "/opt/evaluator/test_text_metrics.py"], plugins=[counter]))
     print(json.dumps({
         "passed": counter.passed, "failed": counter.failed, "skipped": counter.skipped,
         "exit_code": exit_code, "success": exit_code == 0 and counter.failed == 0,
