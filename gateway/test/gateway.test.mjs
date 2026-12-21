@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sign, verify, validateIssueRequest } from "../src/index.mjs";
+import { RunBudget, sign, verify, validateIssueRequest } from "../src/index.mjs";
 
 test("accepts bounded run-token policy", () => {
   assert.deepEqual(validateIssueRequest({ run_id: "openhands-01" }), {
@@ -60,4 +60,31 @@ test("rejects expired, overlong, or wrong-audience tokens", async () => {
 test("rejects malformed token without throwing", async () => {
   assert.equal(await verify("not-a-token", "secret"), null);
   assert.equal(await verify("%%%..%%%", "secret"), null);
+});
+
+
+test("durable budget cannot be expanded by a second token for the same run", async () => {
+  const records = new Map();
+  const state = {
+    storage: {
+      transaction: async (fn) => fn({
+        get: async (key) => records.get(key),
+        put: async (key, value) => records.set(key, structuredClone(value)),
+      }),
+    },
+  };
+  const budget = new RunBudget(state);
+  const consume = (limits) => budget.fetch(new Request("https://budget.internal/consume", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      run_id: "openhands-01", request_id: crypto.randomUUID(), output_tokens: 10,
+      exp: 9999999999, ...limits,
+    }),
+  }));
+  const first = await consume({ max_requests: 1, max_output_tokens: 10 });
+  assert.equal(first.status, 200);
+  const expanded = await consume({ max_requests: 30, max_output_tokens: 12000 });
+  assert.equal(expanded.status, 429);
+  assert.deepEqual(await expanded.json(), { ok: false, reason: "run_scope_mismatch" });
 });
