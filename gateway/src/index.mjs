@@ -31,19 +31,27 @@ async function sign(payload, secret) {
   return body + "." + b64url(signature);
 }
 
-async function verify(token, secret) {
-  if (typeof token !== "string" || token.length > 4096) return null;
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const expected = await sign(JSON.parse(new TextDecoder().decode(fromB64url(parts[0]))), secret).catch(() => null);
-  if (!expected) return null;
-  const expectedSig = expected.split(".")[1];
-  if (expectedSig !== parts[1]) return null;
-  const claims = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
-  if (!claims || claims.iss !== "hosseini-runtime-gateway" || claims.aud !== "chat-completions") return null;
-  if (typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
-  if (typeof claims.run_id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(claims.run_id)) return null;
-  return claims;
+export async function verify(token, secret) {
+  try {
+    if (typeof token !== "string" || token.length > 4096) return null;
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const payloadBytes = fromB64url(parts[0]);
+    const claims = JSON.parse(new TextDecoder().decode(payloadBytes));
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
+    );
+    const valid = await crypto.subtle.verify("HMAC", key, fromB64url(parts[1]), new TextEncoder().encode(parts[0]));
+    if (!valid || !claims || claims.iss !== "hosseini-runtime-gateway" || claims.aud !== "chat-completions") return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isInteger(claims.iat) || !Number.isInteger(claims.exp) || claims.iat > now + 30 || claims.exp <= now || claims.exp - claims.iat > 3600) return null;
+    if (typeof claims.run_id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(claims.run_id)) return null;
+    if (!Number.isInteger(claims.max_requests) || claims.max_requests < 1 || claims.max_requests > 30) return null;
+    if (!Number.isInteger(claims.max_output_tokens) || claims.max_output_tokens < 1 || claims.max_output_tokens > 12000) return null;
+    return claims;
+  } catch {
+    return null;
+  }
 }
 
 export function validateIssueRequest(value) {
@@ -162,8 +170,21 @@ export default {
       },
       body: JSON.stringify(body),
     });
-    const responseText = await upstream.text();
-    if (responseText.length > 1024 * 1024) return json({ error: "upstream_response_too_large" }, 502);
+    const declaredLength = Number(upstream.headers.get("content-length") || 0);
+    if (declaredLength > 1024 * 1024) return json({ error: "upstream_response_too_large" }, 502);
+    const reader = upstream.body?.getReader();
+    const chunks = [];
+    let total = 0;
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > 1024 * 1024) { await reader.cancel(); return json({ error: "upstream_response_too_large" }, 502); }
+        chunks.push(value);
+      }
+    }
+    const responseText = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
     return new Response(responseText, {
       status: upstream.status,
       headers: { "content-type": upstream.headers.get("content-type") || "application/json", "cache-control": "no-store" },
