@@ -6,8 +6,7 @@ RUN apt-get update \
     && npm install --global @opencode/cli@2.6.5 \
     && opencode --version \
     && useradd --uid 10001 --create-home --home-dir /home/agent --shell /bin/sh agent \
-    && mkdir -p /opt/benchmark /etc/opencode /workspace /run \
-    && touch /run/gateway.sock \
+    && mkdir -p /opt/benchmark /etc/opencode /workspace /gateway \
     && chown -R 10001:10001 /home/agent /workspace
 COPY benchmarks/runtime/isolation_probe.py /opt/benchmark/isolation_probe.py
 COPY benchmarks/runtime/run_opencode.sh /opt/benchmark/run_opencode.sh
