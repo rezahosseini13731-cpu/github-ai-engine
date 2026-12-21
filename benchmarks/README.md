@@ -51,15 +51,16 @@ A Docker container alone is not accepted as proof of a strong isolation boundary
 
 ## Why the live run is gated
 
-The current repository has a read-only Cloudflare Workers AI token. Passing that token into an agent process or its workspace would expose it to untrusted model-generated commands. A standard GitHub-hosted runner is a fresh VM per job, but the model credential still must not be present in the agent container or process. The planned credential gateway must run separately and issue a short-lived, budget-limited run token.
+A credential gateway implementation now exists in `gateway/` and has passed offline cryptographic/budget tests plus a Wrangler bundle dry-run. It is not deployed yet. The Cloudflare Workers AI token remains read-only and is held only as a Worker secret after deployment; the candidate agents receive only short-lived, run-scoped HMAC tokens issued to the exact GitHub OIDC identity of the manual benchmark workflow.
 
-Therefore this foundation deliberately contains no workflow that injects Cloudflare secrets into an agent job and no automatic agent execution. The live benchmark remains blocked until the separate gateway and disposable-VM isolation controls are implemented and independently tested.
+The live coding benchmark is still blocked. Before any candidate runs, the Worker must be deployed, the OIDC-protected gateway smoke test must pass, and the disposable-VM/container egress isolation must be implemented and adversarially verified. No agent has been run and no live model request has been made by the benchmark so far.
 
 ## Run-state labels
 
 - `PREPARED`: fixture and protocol exist.
+- `GATEWAY_IMPLEMENTED`: credential gateway source, offline tests, and Wrangler dry-run pass; Worker is not necessarily deployed.
 - `ISOLATION_VALIDATED`: adversarial isolation checks pass on the actual VM image.
 - `LIVE_BENCHMARKED`: both candidates complete the same task under the frozen protocol.
 - `DECISION_REVIEW`: results are reviewed; no automatic runtime selection.
 
-Current state: **PREPARED**.
+Current state: **GATEWAY_IMPLEMENTED**. Worker deployment, gateway smoke, and agent isolation are still pending.
