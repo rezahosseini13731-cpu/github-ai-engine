@@ -1,6 +1,7 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const CHAT_PATH = "/v1/chat/completions";
-const MAX_BODY_BYTES = 256 * 1024;
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_TOTAL_INPUT_BYTES = 256 * 1024;
 const MAX_COMPLETION_TOKENS = 2048;
 
 function json(data, status = 200) {
@@ -72,19 +73,21 @@ export class RunBudget {
   async fetch(request) {
     if (request.method !== "POST" || new URL(request.url).pathname !== "/consume") return new Response("not found", { status: 404 });
     const input = await request.json();
-    const { run_id, request_id, output_tokens, max_requests, max_output_tokens, exp } = input;
-    if (!run_id || !request_id || !Number.isInteger(output_tokens) || output_tokens < 1) return new Response("bad request", { status: 400 });
+    const { run_id, request_id, output_tokens, input_bytes, max_requests, max_output_tokens, max_input_bytes, exp } = input;
+    if (!run_id || !request_id || !Number.isInteger(output_tokens) || output_tokens < 1 || !Number.isInteger(input_bytes) || input_bytes < 1) return new Response("bad request", { status: 400 });
     if (exp <= Math.floor(Date.now() / 1000)) return new Response("expired", { status: 401 });
 
     const result = await this.state.storage.transaction(async (txn) => {
       const key = "run";
       const current = await txn.get(key);
-      const record = current ?? { run_id, requests: 0, reserved_tokens: 0, exp, max_requests, max_output_tokens };
-      if (record.run_id !== run_id || record.exp !== exp || record.max_requests !== max_requests || record.max_output_tokens !== max_output_tokens) return { ok: false, reason: "run_scope_mismatch" };
+      const record = current ?? { run_id, requests: 0, reserved_tokens: 0, input_bytes: 0, exp, max_requests, max_output_tokens, max_input_bytes };
+      if (record.run_id !== run_id || record.exp !== exp || record.max_requests !== max_requests || record.max_output_tokens !== max_output_tokens || record.max_input_bytes !== max_input_bytes) return { ok: false, reason: "run_scope_mismatch" };
       if (record.requests + 1 > max_requests) return { ok: false, reason: "request_budget_exhausted" };
       if (record.reserved_tokens + output_tokens > max_output_tokens) return { ok: false, reason: "token_budget_exhausted" };
+      if (record.input_bytes + input_bytes > max_input_bytes) return { ok: false, reason: "input_budget_exhausted" };
       record.requests += 1;
       record.reserved_tokens += output_tokens;
+      record.input_bytes += input_bytes;
       await txn.put(key, record);
       return { ok: true, requests: record.requests, reserved_tokens: record.reserved_tokens };
     });
@@ -129,7 +132,8 @@ export default {
     const length = Number(request.headers.get("content-length") || 0);
     if (length > MAX_BODY_BYTES) return json({ error: "request_too_large" }, 413);
     const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json({ error: "request_too_large" }, 413);
+    const rawBytes = new TextEncoder().encode(raw);
+    if (rawBytes.byteLength > MAX_BODY_BYTES) return json({ error: "request_too_large" }, 413);
 
     let body;
     try { body = JSON.parse(raw); } catch { return json({ error: "invalid_json" }, 400); }
@@ -155,8 +159,10 @@ export default {
         run_id: claims.run_id,
         request_id: crypto.randomUUID(),
         output_tokens: requested,
+        input_bytes: rawBytes.byteLength,
         max_requests: claims.max_requests,
         max_output_tokens: claims.max_output_tokens,
+        max_input_bytes: MAX_TOTAL_INPUT_BYTES,
         exp: claims.exp,
       }),
     });
