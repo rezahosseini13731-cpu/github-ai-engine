@@ -60,6 +60,7 @@ def main() -> int:
         ("candidate shares only proxy network namespace", '--network "container:' in runner),
         ("networkless evaluator", "--network none" in runner),
         ("fixed model broker", 'MODEL = "@cf/zai-org/glm-4.7-flash"' in broker),
+        ("model-side web search blocked", '"web_search_options" in value' in broker),
         ("manual benchmark workflow", "workflow_dispatch:" in workflow),
         ("OIDC permission", "id-token: write" in workflow),
         ("separate candidate jobs", "openhands-benchmark:" in workflow and "opencode-benchmark:" in workflow),
