@@ -27,19 +27,61 @@ def normalize_payload(value: object) -> dict:
         raise ValueError("JSON object required")
     if value.get("model") not in MODEL_ALIASES:
         raise ValueError("model is not allowlisted")
+    if "web_search_options" in value or "audio" in value:
+        raise ValueError("server-side web search and audio are disabled")
+    modalities = value.get("modalities")
+    if modalities is not None and modalities != ["text"]:
+        raise ValueError("only text output is allowed")
+
     messages = value.get("messages")
     if not isinstance(messages, list) or not messages or len(messages) > 100:
         raise ValueError("messages must be a non-empty bounded array")
-    requested = value.get("max_tokens", value.get("max_completion_tokens", MAX_OUTPUT_TOKENS))
+    normalized_messages = []
+    for message in messages:
+        if not isinstance(message, dict):
+            raise ValueError("each message must be an object")
+        item = dict(message)
+        content = item.get("content")
+        if isinstance(content, list):
+            text_parts = []
+            for part in content:
+                if not isinstance(part, dict) or part.get("type") != "text" or not isinstance(part.get("text"), str):
+                    raise ValueError("only text message content is allowed")
+                text_parts.append(part["text"])
+            item["content"] = "".join(text_parts)
+        elif content is not None and not isinstance(content, str):
+            raise ValueError("message content must be text or null")
+        normalized_messages.append(item)
+
+    tools = value.get("tools")
+    if tools is not None:
+        if not isinstance(tools, list) or len(tools) > 32:
+            raise ValueError("tools must be a bounded function array")
+        for tool in tools:
+            if (not isinstance(tool, dict) or tool.get("type") != "function"
+                or not isinstance(tool.get("function"), dict)
+                or not isinstance(tool["function"].get("name"), str)):
+                raise ValueError("only function tools are allowed")
+
+    requested = value.get("max_tokens")
+    if requested is None:
+        requested = value.get("max_completion_tokens")
+    if requested is None:
+        requested = MAX_OUTPUT_TOKENS
     if type(requested) is not int or requested < 1:
         raise ValueError("max_tokens must be a positive integer")
-    if "stream" in value and type(value["stream"]) is not bool:
+    if value.get("stream") is not None and type(value["stream"]) is not bool:
         raise ValueError("stream must be boolean")
+
     body = dict(value)
     body["model"] = MODEL
+    body["messages"] = normalized_messages
     body["max_tokens"] = min(requested, MAX_OUTPUT_TOKENS)
     body["temperature"] = 0.0
     body["top_p"] = 1.0
+    body["store"] = False
+    if value.get("stream") is None:
+        body["stream"] = False
     body.pop("max_completion_tokens", None)
     return body
 
