@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_principal, get_db
 from app.db.approval_store import decide_approval_record
+from app.planning.service import apply_task_plan_approval_decision
 from app.db.models import ApprovalRecord
 from app.security.policy import Principal, authorize
 from app.security.roles import Action
@@ -81,6 +82,7 @@ def decide_approval(
             session, approval_id=approval_id, approver_id=principal.user_id,
             decision=payload.decision,
         )
+        apply_task_plan_approval_decision(session, approval=updated)
         session.commit()
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
