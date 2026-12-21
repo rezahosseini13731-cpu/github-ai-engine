@@ -27,7 +27,8 @@
 - [x] Prepare separate OpenHands SDK and OpenCode candidate images
 - [x] Implement disposable-VM, no-network candidate containers and restricted model broker
 - [ ] Pass adversarial isolation probe on the actual GitHub runner image
-- [ ] Execute three controlled runs per candidate
+- [ ] Execute three controlled runs per candidate on the initial baseline task
+- [ ] Add at least two more synthetic task families before selecting an architecture
 - [ ] Review correctness, cost/usage, reliability, and security evidence
 - [ ] Select the execution architecture only after reviewing measured results
 
