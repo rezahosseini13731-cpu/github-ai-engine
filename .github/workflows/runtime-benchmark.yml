@@ -102,6 +102,12 @@ jobs:
               result_keys: (if (.result | type) == "object" then (.result | keys) else null end),
               choices_type: (.choices | type),
               choices_length: (if (.choices | type) == "array" then (.choices | length) else null end),
+              first_choice_keys: (if (.choices[0] | type) == "object" then (.choices[0] | keys) else null end),
+              first_choice_finish_reason: (.choices[0].finish_reason // null),
+              first_message_keys: (if (.choices[0].message | type) == "object" then (.choices[0].message | keys) else null end),
+              content_type: (.choices[0].message.content | type),
+              reasoning_content_type: (.choices[0].message.reasoning_content | type),
+              reasoning_type: (.choices[0].message.reasoning | type),
               model: (.model // null),
               usage: (.usage // null)
             }' /tmp/gateway-model.json 2>/dev/null || echo "Response body was not valid JSON."
