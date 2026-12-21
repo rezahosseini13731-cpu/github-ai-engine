@@ -69,6 +69,7 @@ def main() -> int:
         ("fresh local Git baseline", "git -C /workspace init -q" in runner),
         ("read-only candidate root", "--read-only" in runner),
         ("capability drop", "--cap-drop ALL" in runner),
+        ("broker socket uses a local temporary filesystem", 'mktemp -d "${TMPDIR:-/tmp}/ghai-benchmark-socket.XXXXXX"' in runner),
         ("networkless proxy", "--network none" in runner),
         ("dedicated read-only proxy socket directory", 'dst=/run,readonly' in runner),
         ("preflight executes the actual isolation probe", "isolation_probe.py" in bridge_test),
