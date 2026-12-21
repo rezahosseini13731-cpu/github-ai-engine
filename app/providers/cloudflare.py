@@ -1,5 +1,5 @@
 import os
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 
 import httpx
 
@@ -76,5 +76,5 @@ class CloudflareWorkersAIProvider:
             model=self.model,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
-            cost_usd=cost.quantize(Decimal("0.000001")),
+            cost_usd=cost.quantize(Decimal("0.000001"), rounding=ROUND_CEILING),
         )
