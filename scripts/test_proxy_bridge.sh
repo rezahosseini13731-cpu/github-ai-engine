@@ -42,14 +42,7 @@ if [[ ! -S "$SOCKET" ]]; then
   exit 1
 fi
 
-docker run -d \
-  --name "$PROXY_NAME" --network none --user 10002:10002 --read-only \
-  --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 \
-  --memory 128m --cpus 0.25 \
-  --mount "type=bind,src=${SOCKET_DIR},dst=/gateway,readonly" \
-  --entrypoint socat "$IMAGE" \
-  TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/gateway/gateway.sock \
-  >/dev/null
+bash scripts/start_isolated_proxy.sh "$IMAGE" "$PROXY_NAME" "$SOCKET_DIR"
 
 docker create \
   --name "$AGENT_NAME" \
