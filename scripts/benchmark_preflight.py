@@ -61,6 +61,8 @@ def main() -> int:
         ("OpenCode output cap", opencode_model["limit"]["output"] == 512),
         ("OpenCode function calling", opencode_model["capabilities"]["tools"] is True),
         ("OpenCode update checks disabled", opencode_config["update"] == "disable"),
+        ("OpenCode webfetch disabled", any(p["action"] == "webfetch" and p["resource"] == "*" and p["effect"] == "deny" for p in opencode_config["permissions"])),
+        ("OpenCode websearch disabled", any(p["action"] == "websearch" and p["resource"] == "*" and p["effect"] == "deny" for p in opencode_config["permissions"])),
         ("evaluator pytest pin", "pytest==" in evaluator_dockerfile),
         ("non-root candidate UID", "--user 10001:10001" in runner),
         ("fresh local Git baseline", "git -C /workspace init -q" in runner),
