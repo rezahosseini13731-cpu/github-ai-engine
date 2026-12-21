@@ -27,7 +27,7 @@ jobs:
             exit 1
           fi
           ORIGIN="${RUNTIME_GATEWAY_ORIGIN%/}"
-          OIDC_RESPONSE="$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=hosseini-runtime-gateway")"
+          OIDC_RESPONSE="$(curl --connect-timeout 10 --max-time 30 -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=hosseini-runtime-gateway")"
           OIDC_TOKEN="$(jq -er '.value' <<< "${OIDC_RESPONSE}")"
           echo "::add-mask::${OIDC_TOKEN}"
 
@@ -46,10 +46,19 @@ jobs:
           echo "OIDC identity claims (non-secret): ${CLAIMS}"
 
           RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-openhands"
-          ISSUE_STATUS="$(curl -sS -o /tmp/gateway-issue.json -w '%{http_code}' -X POST "${ORIGIN}/admin/issue" \
+          ISSUE_STATUS=""
+          set +e
+          ISSUE_STATUS="$(curl --connect-timeout 10 --max-time 30 -sS -o /tmp/gateway-issue.json -w '%{http_code}' -X POST "${ORIGIN}/admin/issue" \
             -H "Authorization: Bearer ${OIDC_TOKEN}" \
             -H "Content-Type: application/json" \
-            --data-binary "$(jq -nc --arg id "${RUN_ID}" '{run_id:$id,expires_in_seconds:300,max_requests:2,max_output_tokens:256}')")"
+            --data-binary "$(jq -nc --arg id "${RUN_ID}" '{run_id:$id,expires_in_seconds:300,max_requests:2,max_output_tokens:256}')" 2>/tmp/gateway-issue-curl.stderr)"
+          ISSUE_CURL_EXIT=$?
+          set -e
+          if [[ "${ISSUE_CURL_EXIT}" -ne 0 ]]; then
+            echo "Gateway token issuance transport failed (curl exit ${ISSUE_CURL_EXIT})."
+            sed -n '1,3p' /tmp/gateway-issue-curl.stderr
+            exit 1
+          fi
           if [[ "${ISSUE_STATUS}" != "200" ]]; then
             echo "Gateway token issuance failed with HTTP ${ISSUE_STATUS}:"
             jq -c '{error}' /tmp/gateway-issue.json 2>/dev/null || echo "Non-JSON error response."
@@ -58,7 +67,7 @@ jobs:
           RUN_TOKEN="$(jq -er '.access_token' /tmp/gateway-issue.json)"
           echo "::add-mask::${RUN_TOKEN}"
 
-          RESPONSE="$(curl -fsS -X POST "${ORIGIN}/v1/chat/completions" \
+          RESPONSE="$(curl --connect-timeout 10 --max-time 75 -fsS -X POST "${ORIGIN}/v1/chat/completions" \
             -H "Authorization: Bearer ${RUN_TOKEN}" \
             -H "Content-Type: application/json" \
             --data-binary '{"model":"@cf/zai-org/glm-4.7-flash","messages":[{"role":"user","content":"Reply with exactly GATEWAY_OK"}],"max_tokens":32,"stream":false}')"
