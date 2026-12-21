@@ -1,7 +1,7 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const CHAT_PATH = "/v1/chat/completions";
 const MAX_BODY_BYTES = 64 * 1024;
-const MAX_TOTAL_INPUT_BYTES = 256 * 1024;
+const MAX_TOTAL_INPUT_BYTES = 2 * 1024 * 1024;
 const MAX_COMPLETION_TOKENS = 2048;
 
 function json(data, status = 200) {
@@ -205,7 +205,7 @@ export default {
         exp: claims.exp,
       }),
     });
-    if (!budgetResponse.ok) return json({ error: "run_budget_exhausted", details: await budgetResponse.json() }, 429);
+    if (!budgetResponse.ok) {\n      const details = await budgetResponse.json();\n      const status = details?.reason === "input_budget_exhausted" ? 413 : 429;\n      return json({ error: "run_budget_exhausted", details }, status);\n    }
 
     const endpoint = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`;
     let upstream;
