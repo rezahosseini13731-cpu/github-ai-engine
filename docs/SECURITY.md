@@ -11,6 +11,18 @@
 - Apply network egress restrictions, CPU/memory/time limits, filesystem isolation, and cleanup to job runners.
 - Redact credentials and sensitive payloads from errors and logs.
 
-## Not yet implemented
+## Benchmark-only isolation
 
-Authentication, authorization, secret management, audit storage, sandboxing, and GitHub App integration are not implemented in the initial scaffold. Do not deploy this scaffold or connect it to a real repository as an operational agent.
+The OpenHands/OpenCode comparison uses a separate, synthetic-only harness:
+- Each candidate runs in a disposable GitHub-hosted VM and a non-root, read-only-rootfs container.
+- The candidate container has no network interface beyond a loopback-only namespace shared with a proxy sidecar. The sidecar has no network route and mounts only a Unix socket to a narrowly scoped runner-side model broker.
+- The candidate sees only the synthetic fixture and task. It receives no GitHub token, OIDC token, Cloudflare credential, gateway run token, Docker socket, host home directory, or evaluator test file.
+- The runner-side broker exposes only one model route and one model ID, enforces request/response bounds and a per-run budget, and forwards to the fixed credential gateway.
+- The evaluator runs separately with no network, no credentials, a read-only root filesystem, and a read-only mount of the candidate source. Untrusted candidate code is never imported or executed by the runner host.
+- An adversarial probe must pass before any candidate is launched.
+
+These controls are limited to the benchmark harness. They do not mean the FastAPI control plane is ready to run arbitrary agents.
+
+## Not yet implemented in the production control plane
+
+Authentication, authorization, audit persistence, GitHub App integration, task orchestration, approval enforcement, and production sandbox lifecycle management remain unimplemented in the initial scaffold. Do not deploy this scaffold or connect it to a real repository as an operational agent.
