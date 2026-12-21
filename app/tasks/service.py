@@ -129,8 +129,8 @@ def record_usage(
         )
         if task is None:
             raise LookupError("Task not found")
-        if TaskStatus(task.status) != TaskStatus.RUNNING:
-            raise ValueError("Usage can only be recorded while a task is running")
+        if TaskStatus(task.status) not in {TaskStatus.PLANNING, TaskStatus.RUNNING}:
+            raise ValueError("Usage can only be recorded while a task is planning or running")
         task.spent_tokens += input_tokens + output_tokens
         task.spent_cost_usd = Decimal(str(task.spent_cost_usd or 0)) + cost_usd
         exceeded_tokens = task.max_tokens is not None and task.spent_tokens > task.max_tokens
