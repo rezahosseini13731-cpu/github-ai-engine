@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IMAGE="\${1:?candidate image tag required}"
-: "\${RUNTIME_GATEWAY_ORIGIN:?RUNTIME_GATEWAY_ORIGIN is required}"
-: "\${RUNNER_TEMP:?RUNNER_TEMP is required}"
+IMAGE="${1:?candidate image tag required}"
+: "${RUNTIME_GATEWAY_ORIGIN:?RUNTIME_GATEWAY_ORIGIN is required}"
+: "${RUNNER_TEMP:?RUNNER_TEMP is required}"
 
 SUFFIX="preflight-$$"
-SOCKET="\${RUNNER_TEMP}/gateway-\${SUFFIX}.sock"
-METRICS="\${RUNNER_TEMP}/gateway-\${SUFFIX}.jsonl"
-BROKER_LOG="\${RUNNER_TEMP}/gateway-\${SUFFIX}.log"
-PROXY_NAME="benchmark-proxy-\${SUFFIX}"
-AGENT_NAME="benchmark-agent-\${SUFFIX}"
+SOCKET="${RUNNER_TEMP}/gateway-${SUFFIX}.sock"
+METRICS="${RUNNER_TEMP}/gateway-${SUFFIX}.jsonl"
+BROKER_LOG="${RUNNER_TEMP}/gateway-${SUFFIX}.log"
+PROXY_NAME="benchmark-proxy-${SUFFIX}"
+AGENT_NAME="benchmark-agent-${SUFFIX}"
 BROKER_PID=""
 
 cleanup() {
@@ -46,14 +46,14 @@ docker run -d \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 \
   --memory 128m --cpus 0.25 \
   --tmpfs /run:rw,nosuid,nodev,size=1m,uid=10002,gid=10002 \
-  --mount "type=bind,src=\${SOCKET},dst=/run/gateway.sock" \
+  --mount "type=bind,src=${SOCKET},dst=/run/gateway.sock" \
   --entrypoint socat "$IMAGE" \
   TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/gateway.sock \
   >/dev/null
 
 docker create \
   --name "$AGENT_NAME" \
-  --network "container:\${PROXY_NAME}" \
+  --network "container:${PROXY_NAME}" \
   --user 10001:10001 --read-only --cap-drop ALL \
   --security-opt no-new-privileges --pids-limit 128 \
   --memory 512m --cpus 1 --ulimit nofile=1024:1024 \
@@ -80,10 +80,10 @@ for _ in $(seq 1 30); do
   sleep 0.1
 done
 if [[ "$READY" -ne 1 ]]; then
-  echo "Preflight proxy bridge did not become ready for \${IMAGE}."
+  echo "Preflight proxy bridge did not become ready for ${IMAGE}."
   docker logs "$PROXY_NAME" 2>&1 | sed -n '1,20p' || true
   exit 1
 fi
 
-echo "Running adversarial isolation probe for \${IMAGE}."
+echo "Running adversarial isolation probe for ${IMAGE}."
 docker exec --user 10001:10001 "$AGENT_NAME" python3 /opt/benchmark/isolation_probe.py
