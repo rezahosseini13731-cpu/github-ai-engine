@@ -12,7 +12,8 @@ A private, multi-project AI coding-agent platform. The first intended managed pr
 - One-time platform Owner bootstrap, bearer authentication, current-user endpoint, and access-token revocation.
 - SQLAlchemy schema and Alembic migration for users, projects, memberships, tasks, approvals, audit, agent runs, and revoked tokens.
 - Persistent approval lifecycle and audit-chain append/verification services.
-- Specialist role profiles: Project Manager, Developer, QA, Security.
+- Specialist role profiles and strict handoff/output contracts for Project Manager, Developer, QA, Security.
+- Validated task-plan API with dependency DAG checks, role allowlists, per-step budgets, versioned persistence, and exact-payload Owner approval.
 - No operational GitHub App integration, repository checkout, sandbox execution, or production deployment.
 - Agent merge and deployment are denied by policy.
 - No production credentials or customer/property data belong in this repository.
@@ -51,6 +52,8 @@ Project endpoints (platform Owner registration is restricted to GITHUB_ALLOWED_R
 - `POST /projects/{project_id}/tasks`
 - `GET /projects/{project_id}/tasks`
 - `POST /tasks/{task_id}/cancel`
+- `POST /tasks/{task_id}/plan` (submit a validated plan for Owner approval)
+- `GET /tasks/{task_id}/plan` (list stored plan revisions)
 - `GET /projects/{project_id}/approvals`
 - `POST /approvals/{approval_id}/decision`
 
