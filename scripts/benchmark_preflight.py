@@ -1,5 +1,6 @@
 """Offline structural checks for the synthetic isolated-agent benchmark."""
 from pathlib import Path
+import json
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,10 +50,17 @@ def main() -> int:
     workflow = (ROOT / ".github/workflows/runtime-benchmark.yml").read_text()
     broker = (ROOT / "benchmarks/runtime/gateway_broker.py").read_text()
     probe = (ROOT / "benchmarks/runtime/isolation_probe.py").read_text()
+    opencode_config = json.loads((ROOT / "benchmarks/runtime/opencode.json").read_text())
+    opencode_model = opencode_config["provider"]["cf"]["models"]["glm-4.7-flash"]
     checks = (
         ("OpenHands SDK pin", "openhands-sdk==1.73.1" in openhands),
         ("OpenHands tools pin", "openhands-tools==1.73.1" in openhands),
         ("OpenCode CLI pin", "@opencode/cli@2.6.5" in opencode),
+        ("OpenCode gateway model ID", opencode_model["modelID"] == MODEL if "MODEL" in globals() else opencode_model["modelID"] == "@cf/zai-org/glm-4.7-flash"),
+        ("OpenCode model context window", opencode_model["limit"]["context"] == 131072),
+        ("OpenCode output cap", opencode_model["limit"]["output"] == 512),
+        ("OpenCode function calling", opencode_model["capabilities"]["tools"] is True),
+        ("OpenCode update checks disabled", opencode_config["update"] == "disable"),
         ("evaluator pytest pin", "pytest==" in evaluator_dockerfile),
         ("non-root candidate UID", "--user 10001:10001" in runner),
         ("read-only candidate root", "--read-only" in runner),
