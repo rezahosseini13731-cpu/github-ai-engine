@@ -16,7 +16,7 @@ from app.agents.orchestrator import (
     validate_output_identity,
 )
 from app.db.audit_store import append_audit_event
-from app.db.models import AgentRun, Task
+from app.db.models import AgentRun, Project, Task
 from app.security.roles import Role
 from app.tasks.service import record_usage
 from app.tasks.states import TaskStatus
@@ -72,6 +72,9 @@ def start_agent_run(
             raise LookupError("Task not found")
         if task.status != TaskStatus.RUNNING.value:
             raise PermissionError("Agent runs require an Owner-approved running task")
+        project = session.get(Project, task.project_id)
+        if project is None or not project.enabled:
+            raise PermissionError("Agent runs are disabled for this project")
 
         remaining_tokens = (
             None if task.max_tokens is None
