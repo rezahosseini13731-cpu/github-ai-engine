@@ -104,6 +104,11 @@ def upgrade() -> None:
         sa.Column("status", sa.String(32), nullable=False),
         sa.Column("approval_id", sa.String(36), sa.ForeignKey("approval_records.id", ondelete="RESTRICT"), nullable=False),
         sa.Column("created_by", sa.String(100), nullable=False),
+        sa.Column("planner_provider", sa.String(64), nullable=True),
+        sa.Column("planner_model", sa.String(160), nullable=True),
+        sa.Column("planner_input_tokens", sa.Integer(), nullable=True),
+        sa.Column("planner_output_tokens", sa.Integer(), nullable=True),
+        sa.Column("planner_cost_usd", sa.Numeric(10, 6), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.UniqueConstraint("task_id", "revision", name="uq_task_plan_revision"),
     )
