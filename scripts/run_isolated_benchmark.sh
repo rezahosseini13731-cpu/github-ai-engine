@@ -62,6 +62,7 @@ if [[ "$ISSUE_STATUS" != "200" ]]; then
 fi
 
 RUN_TOKEN="$(jq -er '.access_token' "${RUNNER_TEMP}/gateway-issue-${CANDIDATE}.json")"
+rm -f "${RUNNER_TEMP}/gateway-issue-${CANDIDATE}.json"
 echo "::add-mask::${RUN_TOKEN}"
 env -i \
   PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
