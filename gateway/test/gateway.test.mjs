@@ -112,7 +112,7 @@ test("durable budget enforces cumulative input bytes", async () => {
   }));
   assert.equal((await consume(60)).status, 200);
   const over = await consume(50);
-  assert.equal(over.status, 429);
+  assert.equal(over.status, 413);
   assert.deepEqual(await over.json(), { ok: false, reason: "input_budget_exhausted" });
 });
 
