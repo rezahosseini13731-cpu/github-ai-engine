@@ -1,0 +1,17 @@
+FROM python:3.12-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/home/agent
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git socat \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --uid 10001 --create-home --home-dir /home/agent --shell /bin/sh agent \
+    && useradd --uid 10002 --no-create-home --shell /usr/sbin/nologin proxy \
+    && mkdir -p /opt/benchmark /workspace /run \
+    && touch /run/gateway.sock \
+    && chown -R 10001:10001 /home/agent /workspace
+RUN python -m pip install --no-cache-dir "openhands-sdk==1.73.1" "openhands-tools==1.73.1"
+COPY benchmarks/runtime/isolation_probe.py /opt/benchmark/isolation_probe.py
+COPY benchmarks/runtime/openhands_agent.py /opt/benchmark/openhands_agent.py
+COPY benchmarks/tasks/text-metrics.md /opt/benchmark/task.md
+WORKDIR /workspace
+USER 10001:10001
+CMD ["sleep", "infinity"]
