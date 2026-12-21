@@ -172,6 +172,6 @@ def test_next_handoff_must_match_output_role_and_requested_next_role() -> None:
     )
     assert validate_next_handoff(output, next_handoff) is next_handoff
     with pytest.raises(PermissionError):
-        validate_next_handoff(output, make_handoff(from_role=Role.DEVELOPER, to_role=Role.SECURITY))
+        validate_next_handoff(output, make_handoff(from_role=Role.QA, to_role=Role.DEVELOPER))
     with pytest.raises(PermissionError):
         validate_next_handoff(output, make_handoff())
