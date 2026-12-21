@@ -3,12 +3,11 @@ set -euo pipefail
 
 IMAGE="${1:?candidate image tag required}"
 : "${RUNTIME_GATEWAY_ORIGIN:?RUNTIME_GATEWAY_ORIGIN is required}"
-: "${RUNNER_TEMP:?RUNNER_TEMP is required}"
-
-SUFFIX="preflight-$$"
-SOCKET="${RUNNER_TEMP}/gateway-${SUFFIX}.sock"
-METRICS="${RUNNER_TEMP}/gateway-${SUFFIX}.jsonl"
-BROKER_LOG="${RUNNER_TEMP}/gateway-${SUFFIX}.log"
+WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ghai-proxy.XXXXXX")"
+SOCKET="${WORK_DIR}/gateway.sock"
+METRICS="${WORK_DIR}/gateway.jsonl"
+BROKER_LOG="${WORK_DIR}/gateway.log"
+SUFFIX="preflight-$"
 PROXY_NAME="benchmark-proxy-${SUFFIX}"
 AGENT_NAME="benchmark-agent-${SUFFIX}"
 BROKER_PID=""
@@ -18,7 +17,7 @@ cleanup() {
   if [[ -n "$BROKER_PID" ]]; then
     kill "$BROKER_PID" >/dev/null 2>&1 || true
   fi
-  rm -f "$SOCKET" "$METRICS" "$BROKER_LOG"
+  rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
 
