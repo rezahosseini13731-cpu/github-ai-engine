@@ -72,3 +72,23 @@ def test_flags_extra_files_as_scope_violation_but_keeps_safe_source(tmp_path: Pa
     assert report["scope_ok"] is False
     assert "notes.txt" in report["changed_files"]
     assert safe_source.exists()
+
+
+def test_ignores_only_root_git_metadata(tmp_path: Path):
+    starter, workspace = tmp_path / "starter", tmp_path / "workspace"
+    make_fixture(starter)
+    shutil.copytree(starter, workspace)
+    (workspace / "src" / "text_metrics.py").write_text(
+        "def summarize_text(text):\n    return {}\n", encoding="utf-8"
+    )
+    (workspace / ".git").mkdir()
+    (workspace / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    (workspace / "src" / ".git").mkdir()
+    (workspace / "src" / ".git" / "unexpected.txt").write_text("extra\n", encoding="utf-8")
+    safe_source = tmp_path / "safe.py"
+    exit_code, report = run_inspector(starter, workspace, safe_source)
+    assert exit_code == 0
+    assert report["safe"] is True
+    assert report["scope_ok"] is False
+    assert "src/.git/unexpected.txt" in report["changed_files"]
+    assert ".git/config" not in report["changed_files"]
