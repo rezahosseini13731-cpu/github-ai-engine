@@ -3,7 +3,7 @@ ENV HOME=/home/agent XDG_CONFIG_HOME=/home/agent/.config PYTHONDONTWRITEBYTECODE
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git python3 ripgrep socat \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install --global @opencode/cli@2.6.6 \
+    && npm install --global @opencode/cli@2.6.5 \
     && useradd --uid 10001 --create-home --home-dir /home/agent --shell /bin/sh agent \
     && useradd --uid 10002 --no-create-home --shell /usr/sbin/nologin proxy \
     && mkdir -p /opt/benchmark /etc/opencode /workspace /run \
