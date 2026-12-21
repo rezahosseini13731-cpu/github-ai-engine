@@ -79,8 +79,8 @@ export class RunBudget {
     const result = await this.state.storage.transaction(async (txn) => {
       const key = "run";
       const current = await txn.get(key);
-      const record = current ?? { run_id, requests: 0, reserved_tokens: 0, exp };
-      if (record.run_id !== run_id || record.exp !== exp) return { ok: false, reason: "run_mismatch" };
+      const record = current ?? { run_id, requests: 0, reserved_tokens: 0, exp, max_requests, max_output_tokens };
+      if (record.run_id !== run_id || record.exp !== exp || record.max_requests !== max_requests || record.max_output_tokens !== max_output_tokens) return { ok: false, reason: "run_scope_mismatch" };
       if (record.requests + 1 > max_requests) return { ok: false, reason: "request_budget_exhausted" };
       if (record.reserved_tokens + output_tokens > max_output_tokens) return { ok: false, reason: "token_budget_exhausted" };
       record.requests += 1;
