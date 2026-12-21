@@ -47,7 +47,6 @@ ALLOWED_TRANSITIONS: dict[TaskStatus, frozenset[TaskStatus]] = {
 _SYSTEM_ONLY_TARGETS = frozenset({
     TaskStatus.PLANNING,
     TaskStatus.AWAITING_APPROVAL,
-    TaskStatus.PLANNING,
     TaskStatus.APPROVED,
     TaskStatus.REJECTED,
     TaskStatus.RUNNING,
