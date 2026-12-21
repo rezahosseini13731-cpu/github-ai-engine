@@ -1,0 +1,117 @@
+"""Persist validated task plans and request Owner approval; never execute work."""
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import hashlib
+import json
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.db.approval_store import create_approval_record
+from app.db.audit_store import append_audit_event
+from app.db.models import Project, Task, TaskPlan
+from app.planning.contracts import TaskPlanProposal
+from app.tasks.service import transition_task
+from app.tasks.states import TaskStatus
+
+
+def _transaction(session: Session):
+    return session.begin_nested() if session.in_transaction() else session.begin()
+
+
+def _canonical_plan(proposal: TaskPlanProposal) -> tuple[str, str]:
+    payload = proposal.model_dump(mode="json")
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return encoded, hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def submit_task_plan(
+    session: Session,
+    *,
+    task_id: str,
+    requested_by: str,
+    proposal: TaskPlanProposal,
+) -> tuple[TaskPlan, object]:
+    """Validate and persist a plan, then create a payload-bound Owner approval."""
+    if not requested_by.strip():
+        raise ValueError("Plan requester is required")
+
+    with _transaction(session):
+        task = session.scalar(select(Task).where(Task.id == task_id).with_for_update())
+        if task is None:
+            raise LookupError("Task not found")
+        project = session.get(Project, task.project_id)
+        if project is None or not project.enabled:
+            raise LookupError("Project not found or disabled")
+        if task.status not in {TaskStatus.QUEUED.value, TaskStatus.PLANNING.value}:
+            raise PermissionError("A plan can only be submitted for a queued or planning task")
+
+        remaining_tokens = None if task.max_tokens is None else task.max_tokens - task.spent_tokens
+        remaining_cost = (
+            None if task.max_cost_usd is None
+            else Decimal(str(task.max_cost_usd)) - Decimal(str(task.spent_cost_usd or 0))
+        )
+        plan_tokens = sum(step.max_tokens for step in proposal.steps)
+        plan_cost = sum((step.max_cost_usd for step in proposal.steps), Decimal("0"))
+        if remaining_tokens is not None and plan_tokens > remaining_tokens:
+            raise PermissionError("Plan exceeds the task's remaining token budget")
+        if remaining_cost is not None and plan_cost > remaining_cost:
+            raise PermissionError("Plan exceeds the task's remaining cost budget")
+
+        if task.status == TaskStatus.QUEUED.value:
+            transition_task(
+                session, task_id=task.id, actor_id="agent:project_manager",
+                target=TaskStatus.PLANNING, system=True,
+            )
+
+        revision = session.scalar(
+            select(func.coalesce(func.max(TaskPlan.revision), 0)).where(TaskPlan.task_id == task.id)
+        ) + 1
+        plan_json, plan_sha256 = _canonical_plan(proposal)
+        approval_payload = {
+            "task_id": task.id,
+            "plan_revision": revision,
+            "plan_sha256": plan_sha256,
+        }
+        approval = create_approval_record(
+            session,
+            project_id=task.project_id,
+            requested_by=requested_by,
+            action="task.execute",
+            payload=approval_payload,
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=15),
+        )
+        plan = TaskPlan(
+            task_id=task.id,
+            revision=revision,
+            plan_json=plan_json,
+            plan_sha256=plan_sha256,
+            status="pending_approval",
+            approval_id=approval.id,
+            created_by=requested_by,
+        )
+        session.add(plan)
+        session.flush()
+        transition_task(
+            session, task_id=task.id, actor_id="agent:project_manager",
+            target=TaskStatus.AWAITING_APPROVAL, system=True,
+        )
+        append_audit_event(
+            session,
+            actor_id="agent:project_manager",
+            project_id=task.project_id,
+            action="task.plan.submitted",
+            outcome="pending_approval",
+            details={
+                "task_id": task.id,
+                "plan_id": plan.id,
+                "plan_revision": revision,
+                "plan_sha256": plan_sha256,
+                "approval_id": approval.id,
+                "step_count": len(proposal.steps),
+                "budget_tokens": plan_tokens,
+                "budget_cost_usd": str(plan_cost),
+            },
+        )
+        session.flush()
+        return plan, approval
