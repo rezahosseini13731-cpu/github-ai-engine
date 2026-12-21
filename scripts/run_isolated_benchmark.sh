@@ -150,7 +150,7 @@ for repetition in 1 2 3; do
     --workdir /workspace --entrypoint sleep "$IMAGE" infinity >/dev/null
   docker start "$AGENT_NAME" >/dev/null
   docker cp "${STARTER}/." "$AGENT_NAME:/workspace/"
-  docker exec --user 10001:10001 "$AGENT_NAME" sh -lc 'git -C /workspace init -q && git -C /workspace config user.name "Synthetic Benchmark" && git -C /workspace config user.email "benchmark@example.invalid" && git -C /workspace add . && git -C /workspace commit -m "Initial synthetic fixture" -q'
+  docker exec --user 10001:10001 "$AGENT_NAME" sh -lc 'git -C /workspace init -q -b benchmark && git -C /workspace config user.name "Synthetic Benchmark" && git -C /workspace config user.email "benchmark@example.invalid" && git -C /workspace add . && GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" git -C /workspace commit -m "Initial synthetic fixture" -q'
   PROXY_READY=0
   for _ in $(seq 1 30); do
     if docker exec --user 10001:10001 "$AGENT_NAME" python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8765/health", timeout=1).read()' >/dev/null 2>&1; then
