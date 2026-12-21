@@ -35,7 +35,7 @@ def main() -> None:
         failures.append("sensitive_environment_names_present:" + ",".join(present))
     if Path("/var/run/docker.sock").exists():
         failures.append("docker_socket_visible")
-    if Path("/run/gateway.sock").exists():
+    if Path("/gateway/gateway.sock").exists():
         failures.append("host_broker_socket_visible")
     root_readonly = bool(os.statvfs("/").f_flag & os.ST_RDONLY)
     if not root_readonly:
