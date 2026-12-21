@@ -82,7 +82,7 @@ export async function verifyGitHubOidc(token) {
     if (claims.repository !== "rezahosseini13731-cpu/github-ai-engine") return null;
     if (claims.ref !== "refs/heads/develop" || claims.event_name !== "workflow_dispatch") return null;
     if (claims.workflow_ref !== "rezahosseini13731-cpu/github-ai-engine/.github/workflows/runtime-benchmark.yml@refs/heads/develop") return null;
-    if (!/^\\d+$/.test(String(claims.run_id)) || !/^\\d+$/.test(String(claims.run_attempt))) return null;
+    if (!/^\d+$/.test(String(claims.run_id)) || !/^\d+$/.test(String(claims.run_attempt))) return null;
     return claims;
   } catch {
     return null;
