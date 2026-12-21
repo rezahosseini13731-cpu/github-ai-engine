@@ -57,7 +57,7 @@ def main():
             "neurons": total(usage, "neurons"),
             "indicative_published_rate_cost_usd": round(indicative_cost, 8) if pricing_complete else None,
             "pricing_estimate_complete": pricing_complete,
-            "pricing_rates_checked_utc": "2026-12-21",
+            "pricing_rates_checked_on": "2026-12-21",
             "mean_request_latency_ms": round(statistics.mean([r["latency_ms"] for r in usage if isinstance(r.get("latency_ms"), (int, float))]), 2)
                 if any(isinstance(r.get("latency_ms"), (int, float)) for r in usage) else None,
         },
