@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateIssueRequest } from "../src/index.mjs";
+import { sign, verify, validateIssueRequest } from "../src/index.mjs";
 
 test("accepts bounded run-token policy", () => {
   assert.deepEqual(validateIssueRequest({ run_id: "openhands-01" }), {
@@ -26,4 +26,38 @@ test("rejects unbounded output budget", () => {
 
 test("rejects non-object input", () => {
   assert.equal(validateIssueRequest([]), "JSON object required");
+});
+
+
+test("signed run token validates and is scoped", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    iss: "hosseini-runtime-gateway",
+    aud: "chat-completions",
+    run_id: "openhands-01",
+    iat: now,
+    exp: now + 300,
+    max_requests: 5,
+    max_output_tokens: 1500,
+  };
+  const token = await sign(claims, "test-signing-secret-with-enough-entropy");
+  assert.deepEqual(await verify(token, "test-signing-secret-with-enough-entropy"), claims);
+  assert.equal(await verify(token, "wrong-secret"), null);
+});
+
+test("rejects expired, overlong, or wrong-audience tokens", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const secret = "test-signing-secret-with-enough-entropy";
+  for (const claims of [
+    { iss: "hosseini-runtime-gateway", aud: "chat-completions", run_id: "r1", iat: now - 100, exp: now - 1, max_requests: 1, max_output_tokens: 1 },
+    { iss: "hosseini-runtime-gateway", aud: "chat-completions", run_id: "r1", iat: now, exp: now + 3601, max_requests: 1, max_output_tokens: 1 },
+    { iss: "hosseini-runtime-gateway", aud: "other", run_id: "r1", iat: now, exp: now + 60, max_requests: 1, max_output_tokens: 1 },
+  ]) {
+    assert.equal(await verify(await sign(claims, secret), secret), null);
+  }
+});
+
+test("rejects malformed token without throwing", async () => {
+  assert.equal(await verify("not-a-token", "secret"), null);
+  assert.equal(await verify("%%%..%%%", "secret"), null);
 });
