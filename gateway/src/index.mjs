@@ -125,7 +125,7 @@ export class RunBudget {
       await txn.put(key, record);
       return { ok: true, requests: record.requests, reserved_tokens: record.reserved_tokens };
     });
-    return json(result, result.ok ? 200 : 429);
+    return json(result, result.ok ? 200 : result.reason === "input_budget_exhausted" ? 413 : 429);
   }
 }
 
