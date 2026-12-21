@@ -12,6 +12,7 @@ REQUIRED = (
     "benchmarks/evaluator/test_text_metrics.py",
     "benchmarks/runtime/gateway_broker.py",
     "benchmarks/runtime/isolation_probe.py",
+    "benchmarks/runtime/seed_workspace.py",
     "benchmarks/runtime/openhands_agent.py",
     "benchmarks/runtime/opencode.json",
     "benchmarks/runtime/Dockerfile.openhands",
@@ -50,6 +51,7 @@ def main() -> int:
     workflow = (ROOT / ".github/workflows/runtime-benchmark.yml").read_text()
     broker = (ROOT / "benchmarks/runtime/gateway_broker.py").read_text()
     probe = (ROOT / "benchmarks/runtime/isolation_probe.py").read_text()
+    seed_helper = (ROOT / "benchmarks/runtime/seed_workspace.py").read_text()
     bridge_test = (ROOT / "scripts/test_proxy_bridge.sh").read_text()
     proxy_launcher = (ROOT / "scripts/start_isolated_proxy.sh").read_text()
     opencode_config = json.loads((ROOT / "benchmarks/runtime/opencode.json").read_text())
@@ -68,12 +70,18 @@ def main() -> int:
         ("evaluator pytest pin", "pytest==" in evaluator_dockerfile),
         ("non-root candidate UID", "--user 10001:10001" in runner),
         ("fresh local Git baseline", "git -C /workspace init -q" in runner),
+        ("fixture is streamed into workspace without docker cp", 'tar -C "$STARTER" -cf - .' in runner and 'docker exec -i --user 10001:10001 "$AGENT_NAME"' in runner and 'python3 /opt/benchmark/seed_workspace.py' in runner),
+        ("workspace seed helper rejects unsafe members and bounds size", 'WORKSPACE not in target.parents' in seed_helper and 'not member.isfile()' in seed_helper and 'MAX_TOTAL_FILE_BYTES' in seed_helper),
+        ("no docker cp into read-only candidate", 'docker cp "${STARTER}/." "$AGENT_NAME:/workspace/"' not in runner),
         ("read-only candidate root", "--read-only" in runner),
         ("capability drop", "--cap-drop ALL" in runner),
         ("broker socket uses a local temporary filesystem", 'mktemp -d "${TMPDIR:-/tmp}/ghai-benchmark-socket.XXXXXX"' in runner),
         ("networkless proxy", "--network none" in runner),
         ("dedicated read-only proxy socket directory", 'dst=/gateway,readonly' in proxy_launcher),
         ("preflight executes the actual isolation probe", "isolation_probe.py" in bridge_test),
+        ("preflight exercises workspace seed transfer", 'tar -C "$SEED_DIR" -cf - .' in bridge_test and 'docker exec -i --user 10001:10001 "$AGENT_NAME"' in bridge_test and 'python3 /opt/benchmark/seed_workspace.py' in bridge_test),
+        ("preflight checks seeded workspace content", 'workspace_seed_transfer: passed' in bridge_test),
+        ("preflight avoids Docker copy-to-container", 'docker cp' not in bridge_test),
         ("runtime uses shared proxy launcher", 'bash scripts/start_isolated_proxy.sh "$IMAGE" "$PROXY_NAME" "$SOCKET_DIR"' in runner),
         ("preflight uses shared proxy launcher", 'bash scripts/start_isolated_proxy.sh "$IMAGE" "$PROXY_NAME" "$SOCKET_DIR"' in bridge_test),
         ("shared launcher separates Docker create and start", "docker create" in proxy_launcher and "docker start" in proxy_launcher and "docker run" not in proxy_launcher),

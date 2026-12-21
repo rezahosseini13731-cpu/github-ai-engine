@@ -9,6 +9,7 @@ RUN apt-get update \
     && mkdir -p /opt/benchmark /etc/opencode /workspace /gateway \
     && chown -R 10001:10001 /home/agent /workspace
 COPY benchmarks/runtime/isolation_probe.py /opt/benchmark/isolation_probe.py
+COPY benchmarks/runtime/seed_workspace.py /opt/benchmark/seed_workspace.py
 COPY benchmarks/runtime/run_opencode.sh /opt/benchmark/run_opencode.sh
 COPY benchmarks/tasks/text-metrics.md /opt/benchmark/task.md
 COPY benchmarks/runtime/opencode.json /etc/opencode/opencode.json

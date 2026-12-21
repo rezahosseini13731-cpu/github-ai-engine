@@ -78,5 +78,17 @@ if [[ "$READY" -ne 1 ]]; then
   exit 1
 fi
 
+SEED_DIR="${WORK_DIR}/seed"
+mkdir -p "$SEED_DIR"
+printf 'isolated workspace seed passed\\n' > "$SEED_DIR/seed-probe.txt"
+echo "Testing read-only candidate workspace seeding through docker exec stdin."
+tar -C "$SEED_DIR" -cf - . |
+  docker exec -i --user 10001:10001 "$AGENT_NAME" \
+    python3 /opt/benchmark/seed_workspace.py
+docker exec --user 10001:10001 "$AGENT_NAME" \
+  python3 -c 'from pathlib import Path; p=Path("/workspace/seed-probe.txt"); assert p.read_text(encoding="utf-8") == "isolated workspace seed passed\\n"; print("workspace_seed_transfer: passed")'
+docker exec --user 10001:10001 "$AGENT_NAME" \
+  sh -lc 'git -C /workspace init -q -b benchmark && git -C /workspace add . && git -C /workspace -c user.name="Synthetic Benchmark" -c user.email="benchmark@example.invalid" commit -m "Seed preflight" -q'
+
 echo "Running adversarial isolation probe for ${IMAGE}."
 docker exec --user 10001:10001 "$AGENT_NAME" python3 /opt/benchmark/isolation_probe.py
