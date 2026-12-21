@@ -1,0 +1,63 @@
+name: Runtime gateway smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: runtime-gateway-smoke
+  cancel-in-progress: false
+
+jobs:
+  gateway-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request GitHub OIDC token and issue a bounded run token
+        id: issue
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+          RUNTIME_GATEWAY_ORIGIN: ${{ vars.RUNTIME_GATEWAY_ORIGIN }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${RUNTIME_GATEWAY_ORIGIN}" ]]; then
+            echo "Repository variable RUNTIME_GATEWAY_ORIGIN is missing."
+            exit 1
+          fi
+          ORIGIN="${RUNTIME_GATEWAY_ORIGIN%/}"
+          OIDC_RESPONSE="$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=hosseini-runtime-gateway")"
+          OIDC_TOKEN="$(jq -er '.value' <<< "${OIDC_RESPONSE}")"
+          echo "::add-mask::${OIDC_TOKEN}"
+          RUN_TOKEN_RESPONSE="$(curl -fsS -X POST "${ORIGIN}/admin/issue" \
+            -H "Authorization: Bearer ${OIDC_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data-binary "$(jq -nc --arg id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-openhands" '{run_id:$id,expires_in_seconds:300,max_requests:2,max_output_tokens:256}')")"
+          RUN_TOKEN="$(jq -er '.access_token' <<< "${RUN_TOKEN_RESPONSE}")"
+          echo "::add-mask::${RUN_TOKEN}"
+          echo "gateway_origin=${ORIGIN}" >> "$GITHUB_OUTPUT"
+          echo "run_token=${RUN_TOKEN}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify a live model response through the credential gateway
+        env:
+          GATEWAY_ORIGIN: ${{ steps.issue.outputs.gateway_origin }}
+          GATEWAY_RUN_TOKEN: ${{ steps.issue.outputs.run_token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RESPONSE="$(curl -fsS -X POST "${GATEWAY_ORIGIN}/v1/chat/completions" \
+            -H "Authorization: Bearer ${GATEWAY_RUN_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data-binary '{"model":"@cf/zai-org/glm-4.7-flash","messages":[{"role":"user","content":"Reply with exactly GATEWAY_OK"}],"max_tokens":32,"stream":false}')"
+          CONTENT="$(jq -er '.choices[0].message.content' <<< "${RESPONSE}")"
+          if [[ "${CONTENT}" != *"GATEWAY_OK"* ]]; then
+            echo "Gateway returned an unexpected response."
+            exit 1
+          fi
+          jq '{model, usage, response_valid: true}' <<< "${RESPONSE}"
