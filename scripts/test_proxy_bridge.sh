@@ -4,7 +4,9 @@ set -euo pipefail
 IMAGE="${1:?candidate image tag required}"
 : "${RUNTIME_GATEWAY_ORIGIN:?RUNTIME_GATEWAY_ORIGIN is required}"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ghai-proxy.XXXXXX")"
-SOCKET="${WORK_DIR}/gateway.sock"
+SOCKET_DIR="${WORK_DIR}/socket"
+mkdir -m 755 "$SOCKET_DIR"
+SOCKET="${SOCKET_DIR}/gateway.sock"
 METRICS="${WORK_DIR}/gateway.jsonl"
 BROKER_LOG="${WORK_DIR}/gateway.log"
 SUFFIX="preflight-$"
@@ -44,8 +46,7 @@ docker run -d \
   --name "$PROXY_NAME" --network none --user 10002:10002 --read-only \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 \
   --memory 128m --cpus 0.25 \
-  --tmpfs /run:rw,nosuid,nodev,size=1m,uid=10002,gid=10002 \
-  --mount "type=bind,src=${SOCKET},dst=/run/gateway.sock" \
+  --mount "type=bind,src=${SOCKET_DIR},dst=/run,readonly" \
   --entrypoint socat "$IMAGE" \
   TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/gateway.sock \
   >/dev/null
