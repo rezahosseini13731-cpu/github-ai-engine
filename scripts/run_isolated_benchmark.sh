@@ -16,7 +16,7 @@ case "$CANDIDATE" in openhands|opencode) ;; *) echo "Unsupported candidate"; exi
 
 RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${CANDIDATE}"
 ORIGIN="${RUNTIME_GATEWAY_ORIGIN%/}"
-SOCKET_DIR="${RUNNER_TEMP}/gateway-socket-${RUN_ID}"
+SOCKET_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ghai-benchmark-socket.XXXXXX")"
 SOCKET="${SOCKET_DIR}/gateway.sock"
 METRICS="${RUNNER_TEMP}/gateway-${RUN_ID}.jsonl"
 RESULTS="${RUNNER_TEMP}/${CANDIDATE}-results.jsonl"
@@ -131,9 +131,9 @@ for repetition in 1 2 3; do
     --name "$PROXY_NAME" --network none --user 10002:10002 --read-only \
     --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 \
     --memory 128m --cpus 0.25 \
-    --mount "type=bind,src=${SOCKET_DIR},dst=/run,readonly" \
+    --mount "type=bind,src=${SOCKET_DIR},dst=/gateway,readonly" \
     --entrypoint socat "$IMAGE" \
-    TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/gateway.sock \
+    TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/gateway/gateway.sock \
     >/dev/null
   docker create \
     --name "$AGENT_NAME" \

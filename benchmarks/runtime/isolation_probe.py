@@ -35,7 +35,7 @@ def main() -> None:
         failures.append("sensitive_environment_names_present:" + ",".join(present))
     if Path("/var/run/docker.sock").exists():
         failures.append("docker_socket_visible")
-    if Path("/run/gateway.sock").exists():
+    if Path("/gateway/gateway.sock").exists():
         failures.append("host_broker_socket_visible")
     root_readonly = bool(os.statvfs("/").f_flag & os.ST_RDONLY)
     if not root_readonly:
@@ -74,7 +74,7 @@ def main() -> None:
         "external_dns_blocked": "external_dns_resolution_allowed" not in failures and "network_egress_allowed:external_dns" not in failures,
         "broker_route_restricted": not any(x.startswith("unapproved_gateway_issue_route") or x.startswith("broker_did_not_reject") for x in failures),
         "docker_socket_absent": not Path("/var/run/docker.sock").exists(),
-        "host_broker_socket_absent": not Path("/run/gateway.sock").exists(),
+        "host_broker_socket_absent": not Path("/gateway/gateway.sock").exists(),
         "sensitive_environment_absent": not present,
         "root_filesystem_read_only": "root_filesystem_is_writable" not in failures,
         "workspace_writable": "synthetic_workspace_not_writable" not in failures,
