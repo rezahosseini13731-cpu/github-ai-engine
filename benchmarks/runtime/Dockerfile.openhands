@@ -4,8 +4,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends bash ca-certificates git socat \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --create-home --home-dir /home/agent --shell /bin/sh agent \
-    && mkdir -p /opt/benchmark /workspace /run \
-    && touch /run/gateway.sock \
+    && mkdir -p /opt/benchmark /workspace /gateway \
     && chown -R 10001:10001 /home/agent /workspace
 RUN python -m pip install --no-cache-dir "openhands-sdk==1.73.1" "openhands-tools==1.73.1" \
     && python -c "from openhands.sdk import LLM, Agent, Conversation; from openhands.sdk.tool.spec import Tool; from openhands.tools.file_editor import FileEditorTool; from openhands.tools.terminal import TerminalTool"
