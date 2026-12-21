@@ -12,6 +12,7 @@ case "$CANDIDATE" in openhands|opencode) ;; *) echo "Unsupported candidate"; exi
 : "${GITHUB_RUN_ID:?GitHub run ID missing}"
 : "${GITHUB_RUN_ATTEMPT:?GitHub run attempt missing}"
 : "${RUNNER_TEMP:?RUNNER_TEMP missing}"
+: "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE missing}"
 
 RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${CANDIDATE}"
 ORIGIN="${RUNTIME_GATEWAY_ORIGIN%/}"
@@ -228,4 +229,15 @@ for repetition in 1 2 3; do
   if [[ -f "$SAFE_SOURCE" ]]; then sed -n '1,220p' "$SAFE_SOURCE"; else echo "No safe candidate source was produced."; fi
 done
 
-python3 scripts/summarize_benchmark.py --candidate "$CANDIDATE" --results "$RESULTS" --usage "$METRICS"
+ARTIFACT_DIR="${GITHUB_WORKSPACE}/benchmark-artifacts/${CANDIDATE}"
+mkdir -p "$ARTIFACT_DIR"
+cp "$RESULTS" "$ARTIFACT_DIR/results.jsonl"
+cp "$METRICS" "$ARTIFACT_DIR/model-usage.jsonl"
+for repetition in 1 2 3; do
+  SAFE_SOURCE="${RUNNER_TEMP}/${CANDIDATE}-safe-${repetition}.py"
+  INSPECT_JSON="${RUNNER_TEMP}/${CANDIDATE}-inspect-${repetition}.json"
+  [[ -f "$SAFE_SOURCE" ]] && cp "$SAFE_SOURCE" "$ARTIFACT_DIR/patch-rep-${repetition}.py"
+  [[ -f "$INSPECT_JSON" ]] && cp "$INSPECT_JSON" "$ARTIFACT_DIR/inspection-rep-${repetition}.json"
+done
+python3 scripts/summarize_benchmark.py --candidate "$CANDIDATE" --results "$RESULTS" --usage "$METRICS" > "$ARTIFACT_DIR/summary.json"
+cat "$ARTIFACT_DIR/summary.json"
