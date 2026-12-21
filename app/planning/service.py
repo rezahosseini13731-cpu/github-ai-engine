@@ -31,6 +31,11 @@ def submit_task_plan(
     task_id: str,
     requested_by: str,
     proposal: TaskPlanProposal,
+    planner_provider: str | None = None,
+    planner_model: str | None = None,
+    planner_input_tokens: int | None = None,
+    planner_output_tokens: int | None = None,
+    planner_cost_usd: Decimal | None = None,
 ) -> tuple[TaskPlan, object]:
     """Validate and persist a plan, then create a payload-bound Owner approval."""
     if not requested_by.strip():
@@ -45,6 +50,8 @@ def submit_task_plan(
             raise LookupError("Project not found or disabled")
         if task.status not in {TaskStatus.QUEUED.value, TaskStatus.PLANNING.value}:
             raise PermissionError("A plan can only be submitted for a queued or planning task")
+        if task.max_tokens is None or task.max_cost_usd is None:
+            raise PermissionError("Explicit task token and cost budgets are required before planning")
 
         remaining_tokens = None if task.max_tokens is None else task.max_tokens - task.spent_tokens
         remaining_cost = (
@@ -89,6 +96,11 @@ def submit_task_plan(
             status="pending_approval",
             approval_id=approval.id,
             created_by=requested_by,
+            planner_provider=planner_provider,
+            planner_model=planner_model,
+            planner_input_tokens=planner_input_tokens,
+            planner_output_tokens=planner_output_tokens,
+            planner_cost_usd=planner_cost_usd,
         )
         session.add(plan)
         session.flush()
