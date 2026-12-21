@@ -10,7 +10,11 @@ from app.db.audit_store import AuditChainHead, verify_audit_chain
 from app.db.models import Base, Project, ProjectMembership, Task, TaskPlan, User
 from app.db.approval_store import decide_approval_record
 from app.planning.contracts import TaskPlanProposal
-from app.planning.service import submit_task_plan, apply_task_plan_approval_decision
+from app.planning.service import (
+    submit_task_plan,
+    apply_task_plan_approval_decision,
+    consume_approved_task_plan,
+)
 from app.tasks.states import TaskStatus
 
 
@@ -137,6 +141,12 @@ def test_owner_approval_marks_plan_approved_and_rejection_allows_revision():
         apply_task_plan_approval_decision(session, approval=approved_record)
         session.commit()
         assert session.get(TaskPlan, first.id).status == "approved"
+        with pytest.raises(PermissionError):
+            consume_approved_task_plan(session, approval_id=first_approval.id)
+        accepted = consume_approved_task_plan(session, approval_id=first_approval.id)
+        session.commit()
+        assert accepted.status == "accepted_for_execution"
+        assert session.get(Task, "task-1").status == TaskStatus.APPROVED.value
 
     engine = setup_db()
     with Session(engine) as session:
