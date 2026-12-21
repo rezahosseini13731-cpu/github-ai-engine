@@ -60,7 +60,7 @@ Do not embed either engine in the FastAPI process for untrusted code execution. 
 
 ## Smoke-test evidence
 
-- Runtime candidate smoke run #35 passed on commit `d7e572cde2792444cb4119bcdcf87020f80e0ccf`: pinned OpenHands SDK installation/import and OpenCode CLI/SDK installation/import.
+- Runtime candidate smoke run #36 passed on commit `d4fcb339d34ca0bb42a3b75d93228a753be5124d`: pinned OpenHands SDK installation/import and OpenCode CLI/SDK installation/import.
 - This confirms package availability and importability only. It does not prove task success, model compatibility, workspace isolation, or production suitability.
 
 ## Required head-to-head test

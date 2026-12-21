@@ -30,9 +30,10 @@
 
 ## Validation status
 
-- Full CI run #203 passed on commit `d7e572cde2792444cb4119bcdcf87020f80e0ccf`: **120 tests passed**, one Starlette/HTTPX deprecation warning; compile step passed.
-- Runtime candidate smoke run #35 passed on the same commit: pinned OpenHands SDK install/import and OpenCode CLI/SDK install/import. This is not a coding-task benchmark.
-- Cloudflare provider behavior is covered by mocked response, usage, cost, and malformed-response tests. A manual live-provider workflow is prepared but has not yet been run with real credentials.
+- Full CI run #204 passed on commit `d4fcb339d34ca0bb42a3b75d93228a753be5124d`: **122 tests passed**, one Starlette/HTTPX deprecation warning; compile step passed.
+- Runtime candidate smoke run #36 passed on the same commit: pinned OpenHands SDK install/import and OpenCode CLI/SDK install/import. This is not a coding-task benchmark.
+- Cloudflare provider behavior is covered by mocked response, usage, cost, and malformed-response tests. A label-triggered live-provider workflow is prepared but has not yet been run with real credentials.
+- In-flight planner/agent usage remains recorded if the Owner cancels a task during a request; the task stays cancelled.
 - Earlier focused handoff/orchestrator/agent-run tests recorded 29 passes on an earlier commit.
 - Migration tests use SQLite and Alembic autogenerate checks. No live PostgreSQL instance or concurrency/backup-restore validation has been performed.
 - Sandbox tests use mocked Docker/HTTP. No real container execution, adversarial isolation test, GitHub App installation, or OpenHands/OpenCode coding task has been performed.
