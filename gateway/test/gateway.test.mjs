@@ -133,6 +133,7 @@ test("GitHub OIDC issuance accepts only the exact benchmark workflow identity", 
   const claims = {
     iss: "https://token.actions.githubusercontent.com",
     aud: "hosseini-runtime-gateway",
+    iat: now,
     exp: now + 300,
     nbf: now - 5,
     repository: "rezahosseini13731-cpu/github-ai-engine",
