@@ -17,25 +17,31 @@
 - GitHub webhook HMAC-SHA256 signature verification helper.
 - Provider-independent runtime contract and explicit runtime registry.
 - Docker sandbox prototype with digest-pinned image, non-root user, no network, read-only root filesystem, dropped capabilities, no-new-privileges, CPU/memory/PID/time limits, bounded logs, and mandatory cleanup.
+- Specialist-agent role profiles and strict Pydantic handoff/output contracts.
+- Deterministic orchestration validation gates bind each handoff/output to task, project, step, context digest, assigned role, and token/cost budgets. These are validation primitives only; they do not call a model or execute code.
 - OpenHands SDK/OpenCode desk evaluation with pinned candidate versions; no engine selected.
 
 ## Validation status
 
-- Local verification mirror of fetched feature-branch source: **72 tests passed**.
-- Alembic migration applied to SQLite test database; metadata check found no schema drift.
-- Login/MFA, recovery-code consumption, account lockout, logout/revocation, bootstrap, project-role/allowlist boundaries, approval API/lifecycle, task state machine/API/budgets, audit-chain, GitHub App helper, runtime registry, and sandbox-policy/cleanup tests passed against local SQLite/mocked Docker/HTTP.
+- Earlier full-suite CI run #172 passed on commit `bf04b378075dcf1d0ec337d017aee379253a0595`; all CI steps completed successfully.
+- Runtime candidate smoke run #4 passed on that same commit: OpenHands SDK installation/import and OpenCode CLI/SDK installation/import succeeded. This is a package/API smoke test, not an agent task benchmark.
+- New focused handoff/orchestrator tests: **22 passed** in a local isolated test harness using the fetched branch source.
+- The latest branch head is `bcdd5a6d7130312a54160761c40d2cd74d6860ac`. No GitHub Actions run was returned for this latest head, so the new changes have not yet passed the repository's full CI.
+- Earlier verification on commit `e60959d6b29e243e4adb0c0c62fb5f27df0c03ea` recorded 72 tests passed, 1 warning.
+- Alembic migration was applied to a SQLite test database; metadata check found no schema drift.
 - RFC 6238 TOTP known test vector passed.
-- GitHub Actions feature-branch CI run #166 (50693612294) passed: compileall succeeded and 72 tests passed, 1 warning. Job 156426273895; tested head commit e60959d6b29e243e4adb0c0c62fb5f27df0c03ea.
-- No live PostgreSQL instance, GitHub App installation, OpenHands/OpenCode run, or real Docker sandbox execution has been configured or tested.
+- Sandbox tests use mocked Docker/HTTP. No live PostgreSQL instance, GitHub App installation, OpenHands/OpenCode task execution, or real Docker sandbox execution has been configured or tested.
 
 ## Not production-ready
 
 - User invitation/creation, password reset, MFA enrollment/rotation, and IP/network rate limiting.
 - Audit integration into login/logout and all remaining sensitive actions, plus external integrity checkpoints.
-- GitHub App installation, webhook delivery/replay persistence, and repository inspection/PR operations.
-- Task planning/orchestration and specialist agent execution.
-- Real sandbox execution, hardened VM/microVM isolation, and runtime engine selection.
+- GitHub App installation, webhook delivery/replay persistence, repository inspection, branch creation, and approved PR operations.
+- Persistent task planner, agent-run lifecycle integration, real specialist-agent LLM invocation, QA/Security independent gates, and end-to-end handoff orchestration.
+- Fair synthetic OpenHands/OpenCode task benchmark using the same model/provider and isolated workspaces.
+- Real sandbox execution, hardened VM/microVM isolation, storage quotas, and adversarial isolation/egress tests.
+- Live PostgreSQL migration, row-locking/concurrency, and backup/restore validation.
 
 ## Current policy
 
-No real project repository or customer data is connected. No untrusted code is executed. Agent merge and deployment are denied by policy.
+No real project repository or customer data is connected. No untrusted code is executed. Agent merge and deployment are denied by policy. The pull request remains open and unmerged.
