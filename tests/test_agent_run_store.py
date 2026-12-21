@@ -129,6 +129,15 @@ def test_only_one_active_run_per_task():
             )
 
 
+def test_disabled_project_cannot_start_agent_run():
+    engine = make_db()
+    with Session(engine) as session:
+        session.get(Project, "project-1").enabled = False
+        session.commit()
+        with pytest.raises(PermissionError):
+            start_developer_run(session)
+
+
 def test_start_rejects_handoff_exceeding_remaining_task_budget():
     engine = make_db(max_tokens=40)
     with Session(engine) as session:
