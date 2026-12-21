@@ -167,4 +167,10 @@ test("GitHub OIDC issuance accepts only the exact benchmark workflow identity", 
     globalThis.fetch = originalFetch;
   }
 });
-\n\ntest("maps cumulative input exhaustion to non-retryable HTTP 413", () => {\n  assert.equal(budgetFailureStatus({ reason: "input_budget_exhausted" }), 413);\n  assert.equal(budgetFailureStatus({ reason: "request_budget_exhausted" }), 429);\n  assert.equal(budgetFailureStatus({ reason: "token_budget_exhausted" }), 429);\n});\n
+
+
+test("maps cumulative input exhaustion to non-retryable HTTP 413", () => {
+  assert.equal(budgetFailureStatus({ reason: "input_budget_exhausted" }), 413);
+  assert.equal(budgetFailureStatus({ reason: "request_budget_exhausted" }), 429);
+  assert.equal(budgetFailureStatus({ reason: "token_budget_exhausted" }), 429);
+});
