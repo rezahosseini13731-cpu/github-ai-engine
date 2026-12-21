@@ -14,7 +14,7 @@ Both candidates receive the same prompt and starter fixture in three fresh works
 - Model: Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash`.
 - Gateway: the deployed HOSSEINI runtime credential gateway, using a short-lived run-scoped token.
 - OpenHands: `openhands-sdk==1.73.1` and `openhands-tools==1.73.1`.
-- OpenCode: CLI `@opencode/cli@2.6.6`.
+- OpenCode: CLI `@opencode/cli@2.6.5`.
 - Three independent repetitions per candidate, with a fresh workspace and container for each repetition.
 - Candidate jobs run on separate `ubuntu-24.04` GitHub-hosted VMs.
 
