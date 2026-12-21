@@ -42,7 +42,7 @@ def build_planner_prompt(
         "Return JSON with exactly these top-level fields: title, objective, "
         "acceptance_criteria, steps. Each step must have step_id, title, assigned_role, "
         "instructions, acceptance_criteria, depends_on, max_tokens, max_cost_usd. "
-        "Keep total step budgets within the supplied remaining budgets. No markdown fences."
+        "Keep aggregate step token and cost budgets at or below 80% of the supplied remaining budgets to reserve room for planner inference. No markdown fences."
     )
 
 
