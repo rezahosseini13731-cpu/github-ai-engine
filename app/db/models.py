@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 import uuid
 
 from sqlalchemy import (
@@ -124,6 +125,11 @@ class TaskPlan(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     approval_id: Mapped[str] = mapped_column(ForeignKey("approval_records.id", ondelete="RESTRICT"), nullable=False)
     created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    planner_provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    planner_model: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    planner_input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    planner_output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    planner_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 6), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
 
 
