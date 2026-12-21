@@ -80,7 +80,7 @@ def main() -> int:
         ("shared launcher preserves read-only proxy root", "--read-only" in proxy_launcher),
         ("shared launcher keeps proxy networkless", "--network none" in proxy_launcher),
         ("proxy bridge uses live shell variable expansions", r"\${" not in bridge_test),
-        ("preflight uses read-only proxy and candidate containers", bridge_test.count("--read-only") >= 2),
+        ("preflight uses read-only proxy and candidate containers", proxy_launcher.count("--read-only") >= 1 and bridge_test.count("--read-only") >= 1),
         ("preflight bridges a host Unix socket", 'dst=/gateway,readonly' in proxy_launcher and "UNIX-CONNECT:/gateway/gateway.sock" in proxy_launcher),
         ("candidate shares only proxy network namespace", '--network "container:' in runner),
         ("networkless evaluator", "--network none" in runner),
