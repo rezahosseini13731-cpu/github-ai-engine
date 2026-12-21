@@ -4,12 +4,17 @@ This layer records agent lifecycle events. It does not invoke models or execute 
 """
 from datetime import datetime, timezone
 from decimal import Decimal
+import hashlib
+import json
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.contracts import AgentHandoff, AgentOutput
-from app.agents.orchestrator import validate_output_for_handoff
+from app.agents.orchestrator import (
+    validate_handoff_for_task,
+    validate_output_identity,
+)
 from app.db.audit_store import append_audit_event
 from app.db.models import AgentRun, Task
 from app.security.roles import Role
@@ -29,17 +34,31 @@ def _transaction(session: Session):
     return session.begin_nested() if session.in_transaction() else session.begin()
 
 
+def _handoff_digest(handoff: AgentHandoff) -> str:
+    payload = json.dumps(
+        handoff.model_dump(mode="json"),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def start_agent_run(
     session: Session,
     *,
     task_id: str,
     agent_role: Role,
+    expected_from_role: Role,
+    handoff: AgentHandoff,
     provider: str,
     model: str,
 ) -> AgentRun:
-    """Start one specialist run for a task that has already passed Owner approval."""
+    """Start one specialist run after validating its exact handoff and task budget."""
     if agent_role not in _SPECIALIST_ROLES:
         raise PermissionError("Only specialist roles may start agent runs")
+    if handoff.to_role != agent_role:
+        raise PermissionError("Handoff target does not match the requested agent role")
     if not provider.strip() or len(provider) > 64:
         raise ValueError("Provider name must contain 1 to 64 characters")
     if not model.strip() or len(model) > 160:
@@ -53,6 +72,24 @@ def start_agent_run(
             raise LookupError("Task not found")
         if task.status != TaskStatus.RUNNING.value:
             raise PermissionError("Agent runs require an Owner-approved running task")
+
+        remaining_tokens = (
+            None if task.max_tokens is None
+            else max(0, task.max_tokens - task.spent_tokens)
+        )
+        remaining_cost = (
+            None if task.max_cost_usd is None
+            else Decimal(str(task.max_cost_usd)) - Decimal(str(task.spent_cost_usd or 0))
+        )
+        validate_handoff_for_task(
+            handoff,
+            task_id=task.id,
+            project_id=task.project_id,
+            current_role=expected_from_role,
+            remaining_tokens=remaining_tokens,
+            remaining_cost_usd=remaining_cost,
+        )
+
         active_run = session.scalar(
             select(AgentRun.id).where(
                 AgentRun.task_id == task_id,
@@ -67,6 +104,7 @@ def start_agent_run(
             agent_role=agent_role.value,
             provider=provider.strip(),
             model=model.strip(),
+            handoff_sha256=_handoff_digest(handoff),
             status="running",
             started_at=datetime.now(timezone.utc),
         )
@@ -84,6 +122,7 @@ def start_agent_run(
                 "agent_role": agent_role.value,
                 "provider": provider.strip(),
                 "model": model.strip(),
+                "handoff_sha256": run.handoff_sha256,
             },
         )
         session.flush()
@@ -118,11 +157,17 @@ def finish_agent_run(
             raise PermissionError("Handoff is outside the agent run task/project scope")
         if run.agent_role != handoff.to_role.value:
             raise PermissionError("Handoff role does not match the persisted agent run")
+        if run.handoff_sha256 != _handoff_digest(handoff):
+            raise PermissionError("Handoff payload changed after the agent run started")
 
-        validate_output_for_handoff(output, handoff)
+        validate_output_identity(output, handoff)
         if output.role.value != run.agent_role:
             raise PermissionError("Output role does not match the persisted agent run")
 
+        run_budget_exceeded = (
+            output.input_tokens + output.output_tokens > handoff.max_tokens
+            or output.cost_usd > handoff.max_cost_usd
+        )
         updated_task = record_usage(
             session,
             task_id=task.id,
@@ -131,12 +176,19 @@ def finish_agent_run(
             output_tokens=output.output_tokens,
             cost_usd=output.cost_usd,
         )
+        if run_budget_exceeded and updated_task.status != TaskStatus.FAILED.value:
+            updated_task.status = TaskStatus.FAILED.value
+            updated_task.failure_reason = "agent_run_budget_exceeded"
+            updated_task.updated_at = datetime.now(timezone.utc)
+
         run.input_tokens = output.input_tokens
         run.output_tokens = output.output_tokens
         run.cost_usd = output.cost_usd
         run.finished_at = datetime.now(timezone.utc)
         run.status = (
-            "failed" if updated_task.status == TaskStatus.FAILED.value else output.status
+            "failed"
+            if run_budget_exceeded or updated_task.status == TaskStatus.FAILED.value
+            else output.status
         )
 
         append_audit_event(
@@ -154,6 +206,7 @@ def finish_agent_run(
                 "cost_usd": str(Decimal(str(output.cost_usd))),
                 "summary": output.summary[:1000],
                 "task_status": updated_task.status,
+                "run_budget_exceeded": run_budget_exceeded,
             },
         )
         session.flush()
