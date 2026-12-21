@@ -16,7 +16,7 @@ case "$CANDIDATE" in openhands|opencode) ;; *) echo "Unsupported candidate"; exi
 
 RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${CANDIDATE}"
 ORIGIN="${RUNTIME_GATEWAY_ORIGIN%/}"
-SOCKET_DIR="${RUNNER_TEMP}/gateway-socket-${RUN_ID}"
+SOCKET_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ghai-benchmark-socket.XXXXXX")"
 SOCKET="${SOCKET_DIR}/gateway.sock"
 METRICS="${RUNNER_TEMP}/gateway-${RUN_ID}.jsonl"
 RESULTS="${RUNNER_TEMP}/${CANDIDATE}-results.jsonl"
