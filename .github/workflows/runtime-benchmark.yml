@@ -91,10 +91,26 @@ jobs:
             jq '{error, success, errors}' /tmp/gateway-model.json 2>/dev/null || echo "Gateway returned a non-JSON model error response."
             exit 1
           fi
-          CONTENT="$(jq -er '.choices[0].message.content' /tmp/gateway-model.json)"
+          if ! CONTENT="$(jq -er '.choices[0].message.content | select(type == "string")' /tmp/gateway-model.json 2>/tmp/gateway-model-jq.stderr)"; then
+            echo "Gateway returned HTTP 200, but the body did not contain a string at choices[0].message.content."
+            jq '{
+              top_level_keys: (keys? // []),
+              success: (.success // null),
+              errors: (.errors // null),
+              error: (.error // null),
+              result_type: (.result | type),
+              result_keys: (if (.result | type) == "object" then (.result | keys) else null end),
+              choices_type: (.choices | type),
+              choices_length: (if (.choices | type) == "array" then (.choices | length) else null end),
+              model: (.model // null),
+              usage: (.usage // null)
+            }' /tmp/gateway-model.json 2>/dev/null || echo "Response body was not valid JSON."
+            sed -n '1,3p' /tmp/gateway-model-jq.stderr
+            exit 1
+          fi
           if [[ "${CONTENT}" != *"GATEWAY_OK"* ]]; then
-            echo "Gateway returned an unexpected model response."
-            jq '{model, usage, response_valid: false}' /tmp/gateway-model.json
+            echo "Gateway returned a model response, but it did not contain the expected marker."
+            jq '{model, usage, response_valid: false, content_type: (.choices[0].message.content | type)}' /tmp/gateway-model.json
             exit 1
           fi
           jq '{model, usage, response_valid: true}' /tmp/gateway-model.json
