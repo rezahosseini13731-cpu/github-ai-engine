@@ -22,7 +22,7 @@ function fromB64url(value) {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-async function sign(payload, secret) {
+export async function sign(payload, secret) {
   const key = await crypto.subtle.importKey(
     "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
   );
