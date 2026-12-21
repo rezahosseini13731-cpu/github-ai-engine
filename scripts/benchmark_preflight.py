@@ -69,6 +69,7 @@ def main() -> int:
         ("read-only candidate root", "--read-only" in runner),
         ("capability drop", "--cap-drop ALL" in runner),
         ("networkless proxy", "--network none" in runner),
+        ("writable proxy socket mountpoint", "--tmpfs /run:rw,nosuid,nodev,size=1m,uid=10002,gid=10002" in runner),
         ("candidate shares only proxy network namespace", '--network "container:' in runner),
         ("networkless evaluator", "--network none" in runner),
         ("fixed model broker", 'MODEL = "@cf/zai-org/glm-4.7-flash"' in broker),
