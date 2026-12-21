@@ -51,7 +51,7 @@ def main() -> int:
     checks = (
         ("OpenHands SDK pin", "openhands-sdk==1.73.1" in openhands),
         ("OpenHands tools pin", "openhands-tools==1.73.1" in openhands),
-        ("OpenCode CLI pin", "@opencode/cli@2.6.6" in opencode),
+        ("OpenCode CLI pin", "@opencode/cli@2.6.5" in opencode),
         ("evaluator pytest pin", "pytest==" in evaluator_dockerfile),
         ("non-root candidate UID", "--user 10001:10001" in runner),
         ("read-only candidate root", "--read-only" in runner),
