@@ -19,6 +19,8 @@ def test_normalizes_openhands_model_alias_and_caps_output_tokens():
     assert body["max_tokens"] == 512
     assert body["temperature"] == 0.0
     assert body["top_p"] == 1.0
+    assert body["store"] is False
+    assert body["stream"] is False
     assert "max_completion_tokens" not in body
 
 def test_rejects_non_allowlisted_model():
@@ -57,3 +59,38 @@ def test_extracts_usage_from_server_sent_events():
     assert usage["prompt_tokens"] == 4
     assert usage["completion_tokens"] == 6
     assert usage["finish_reason"] == "stop"
+
+
+def test_rejects_server_side_web_search():
+    with pytest.raises(ValueError, match="web search"):
+        BROKER.normalize_payload({
+            "model": BROKER.MODEL,
+            "messages": [{"role": "user", "content": "search the web"}],
+            "web_search_options": {},
+        })
+
+def test_rejects_multimodal_message_content():
+    with pytest.raises(ValueError, match="text message content"):
+        BROKER.normalize_payload({
+            "model": BROKER.MODEL,
+            "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "https://example.com/image.png"}}]}],
+        })
+
+def test_rejects_non_function_tool_types():
+    with pytest.raises(ValueError, match="function tools"):
+        BROKER.normalize_payload({
+            "model": BROKER.MODEL,
+            "messages": [{"role": "user", "content": "use a tool"}],
+            "tools": [{"type": "web_search", "web_search": {}}],
+        })
+
+def test_allows_text_content_parts_and_normalizes_null_limits():
+    body = BROKER.normalize_payload({
+        "model": BROKER.MODEL,
+        "messages": [{"role": "user", "content": [{"type": "text", "text": "hello"}]}],
+        "max_completion_tokens": None,
+        "stream": None,
+    })
+    assert body["messages"][0]["content"] == "hello"
+    assert body["max_tokens"] == 512
+    assert body["stream"] is False
