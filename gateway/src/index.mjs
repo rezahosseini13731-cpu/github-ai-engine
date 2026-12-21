@@ -178,13 +178,15 @@ export default {
     if (!body || typeof body !== "object" || body.model !== MODEL || !Array.isArray(body.messages)) {
       return json({ error: "only_allowlisted_model_and_chat_messages_supported" }, 400);
     }
-    if (body.stream === true) return json({ error: "streaming_disabled_for_budget_accounting" }, 400);
     const requested = body.max_tokens ?? body.max_completion_tokens;
     if (!Number.isInteger(requested) || requested < 1 || requested > MAX_COMPLETION_TOKENS) {
       return json({ error: `max_tokens must be 1..${MAX_COMPLETION_TOKENS}` }, 400);
     }
     if (body.max_completion_tokens !== undefined) body.max_tokens = body.max_completion_tokens;
     body.max_tokens = requested;
+    if (body.stream === true) {
+      body.stream_options = { ...(body.stream_options || {}), include_usage: true };
+    }
     delete body.max_completion_tokens;
     body.model = MODEL;
 
@@ -223,22 +225,24 @@ export default {
     }
     const declaredLength = Number(upstream.headers.get("content-length") || 0);
     if (declaredLength > 1024 * 1024) return json({ error: "upstream_response_too_large" }, 502);
-    const reader = upstream.body?.getReader();
-    const chunks = [];
+    if (!upstream.body) return new Response(null, { status: upstream.status, headers: { "cache-control": "no-store" } });
     let total = 0;
-    if (reader) {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > 1024 * 1024) { await reader.cancel(); return json({ error: "upstream_response_too_large" }, 502); }
-        chunks.push(value);
-      }
-    }
-    const responseText = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
-    return new Response(responseText, {
+    const boundedBody = upstream.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        total += chunk.byteLength;
+        if (total > 1024 * 1024) {
+          controller.error(new Error("upstream_response_too_large"));
+          return;
+        }
+        controller.enqueue(chunk);
+      },
+    }));
+    return new Response(boundedBody, {
       status: upstream.status,
-      headers: { "content-type": upstream.headers.get("content-type") || "application/json", "cache-control": "no-store" },
+      headers: {
+        "content-type": upstream.headers.get("content-type") || "application/json",
+        "cache-control": "no-store",
+      },
     });
   },
 };
