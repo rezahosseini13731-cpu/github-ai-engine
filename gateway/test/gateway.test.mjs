@@ -78,7 +78,7 @@ test("durable budget cannot be expanded by a second token for the same run", asy
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      run_id: "openhands-01", request_id: crypto.randomUUID(), output_tokens: 10,
+      run_id: "openhands-01", request_id: crypto.randomUUID(), output_tokens: 10, input_bytes: 10, max_input_bytes: 256,
       exp: 9999999999, ...limits,
     }),
   }));
@@ -87,4 +87,31 @@ test("durable budget cannot be expanded by a second token for the same run", asy
   const expanded = await consume({ max_requests: 30, max_output_tokens: 12000 });
   assert.equal(expanded.status, 429);
   assert.deepEqual(await expanded.json(), { ok: false, reason: "run_scope_mismatch" });
+});
+
+
+test("durable budget enforces cumulative input bytes", async () => {
+  const records = new Map();
+  const state = {
+    storage: {
+      transaction: async (fn) => fn({
+        get: async (key) => records.get(key),
+        put: async (key, value) => records.set(key, structuredClone(value)),
+      }),
+    },
+  };
+  const budget = new RunBudget(state);
+  const consume = (inputBytes) => budget.fetch(new Request("https://budget.internal/consume", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      run_id: "opencode-01", request_id: crypto.randomUUID(), output_tokens: 1,
+      input_bytes: inputBytes, max_input_bytes: 100, max_requests: 5,
+      max_output_tokens: 100, exp: 9999999999,
+    }),
+  }));
+  assert.equal((await consume(60)).status, 200);
+  const over = await consume(50);
+  assert.equal(over.status, 429);
+  assert.deepEqual(await over.json(), { ok: false, reason: "input_budget_exhausted" });
 });
