@@ -51,7 +51,7 @@ def main() -> int:
     broker = (ROOT / "benchmarks/runtime/gateway_broker.py").read_text()
     probe = (ROOT / "benchmarks/runtime/isolation_probe.py").read_text()
     opencode_config = json.loads((ROOT / "benchmarks/runtime/opencode.json").read_text())
-    opencode_model = opencode_config["provider"]["cf"]["models"]["glm-4.7-flash"]
+    opencode_model = opencode_config["providers"]["cf"]["models"]["glm-4.7-flash"]
     checks = (
         ("OpenHands SDK pin", "openhands-sdk==1.73.1" in openhands),
         ("OpenHands tools pin", "openhands-tools==1.73.1" in openhands),
