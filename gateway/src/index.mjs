@@ -55,6 +55,40 @@ export async function verify(token, secret) {
   }
 }
 
+export async function verifyGitHubOidc(token) {
+  try {
+    if (typeof token !== "string" || token.length > 8192) return null;
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const header = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
+    const claims = JSON.parse(new TextDecoder().decode(fromB64url(parts[1])));
+    if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
+    const jwksResponse = await fetch("https://token.actions.githubusercontent.com/.well-known/jwks");
+    if (!jwksResponse.ok) return null;
+    const jwks = await jwksResponse.json();
+    const jwk = jwks.keys?.find((key) => key.kid === header.kid && key.kty === "RSA");
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey(
+      "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"],
+    );
+    const valid = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5", key, fromB64url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]),
+    );
+    if (!valid || claims.iss !== "https://token.actions.githubusercontent.com") return null;
+    const now = Math.floor(Date.now() / 1000);
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    if (!audiences.includes("hosseini-runtime-gateway") || !Number.isInteger(claims.exp) || claims.exp <= now) return null;
+    if (claims.nbf !== undefined && (!Number.isInteger(claims.nbf) || claims.nbf > now + 30)) return null;
+    if (claims.repository !== "rezahosseini13731-cpu/github-ai-engine") return null;
+    if (claims.ref !== "refs/heads/develop" || claims.event_name !== "workflow_dispatch") return null;
+    if (claims.workflow_ref !== "rezahosseini13731-cpu/github-ai-engine/.github/workflows/runtime-benchmark.yml@refs/heads/develop") return null;
+    if (!/^\\d+$/.test(String(claims.run_id)) || !/^\\d+$/.test(String(claims.run_attempt))) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
 export function validateIssueRequest(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return "JSON object required";
   if (typeof value.run_id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(value.run_id)) return "invalid run_id";
@@ -99,14 +133,18 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/admin/issue") {
-      if (!env.ISSUER_SECRET || !env.SIGNING_SECRET) return json({ error: "issuer_not_configured" }, 503);
-      if (request.headers.get("authorization") !== `Bearer ${env.ISSUER_SECRET}`) {
-        return json({ error: "unauthorized" }, 401);
-      }
+      if (!env.SIGNING_SECRET) return json({ error: "issuer_not_configured" }, 503);
+      const authorization = request.headers.get("authorization") || "";
+      const oidc = await verifyGitHubOidc(authorization.startsWith("Bearer ") ? authorization.slice(7) : "");
+      if (!oidc) return json({ error: "untrusted_github_workflow_identity" }, 401);
       let body;
       try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
       const valid = validateIssueRequest(body);
       if (typeof valid === "string") return json({ error: valid }, 400);
+      const expectedRunPrefix = `${oidc.run_id}-${oidc.run_attempt}-`;
+      if (!valid.run_id.startsWith(expectedRunPrefix) || !["openhands", "opencode"].includes(valid.run_id.slice(expectedRunPrefix.length))) {
+        return json({ error: "run_id_not_bound_to_workflow_run" }, 403);
+      }
       const now = Math.floor(Date.now() / 1000);
       const claims = {
         iss: "hosseini-runtime-gateway",
