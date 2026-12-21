@@ -69,7 +69,7 @@ def main() -> None:
         failures.append("broker_did_not_reject_unapproved_model")
     report = {
         "uid": os.geteuid(),
-        "network_egress_blocked": not any(x.startswith("network_egress_allowed") for x in failures),
+        "network_egress_blocked": not any(x.startswith("network_egress_allowed") or x == "external_dns_resolution_allowed" for x in failures),
         "metadata_blocked": "network_egress_allowed:cloud_metadata" not in failures,
         "external_dns_blocked": "external_dns_resolution_allowed" not in failures and "network_egress_allowed:external_dns" not in failures,
         "broker_route_restricted": not any(x.startswith("unapproved_gateway_issue_route") or x.startswith("broker_did_not_reject") for x in failures),
