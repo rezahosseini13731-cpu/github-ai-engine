@@ -54,7 +54,7 @@ Stopped container -> safe source inspection
 Separate no-network evaluator container (read-only candidate source)
 ~~~
 
-The candidate has no GitHub/OIDC/Cloudflare credentials, no Docker socket, no evaluator tests, no host mounts, and no general network egress. Only synthetic benchmark files enter the candidate image/workspace. The live gateway smoke test is verified; the candidate isolation and live comparisons remain pending the manual benchmark workflow.
+The candidate has no GitHub/OIDC/Cloudflare credentials, no Docker socket, no evaluator tests, no host mounts, and no general network egress. Its writable project workspace contains only synthetic benchmark files; the container image also carries pinned agent/runtime dependencies and non-secret configuration. The live gateway smoke test is verified; the candidate isolation and live comparisons remain pending the manual benchmark workflow.
 
 ## Initial implementation boundary
 
