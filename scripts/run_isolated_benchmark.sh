@@ -39,21 +39,48 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Requesting short-lived GitHub OIDC identity for ${CANDIDATE} benchmark."
-OIDC_RESPONSE="$(curl --connect-timeout 10 --max-time 30 -fsS \
+OIDC_ERROR="${RUNNER_TEMP}/oidc-${CANDIDATE}.stderr"
+OIDC_CURL_EXIT=0
+if OIDC_RESPONSE="$(curl --connect-timeout 10 --max-time 30 -fsS \
   -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-  "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=hosseini-runtime-gateway")"
+  "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=hosseini-runtime-gateway" 2>"$OIDC_ERROR")"; then
+  OIDC_CURL_EXIT=0
+else
+  OIDC_CURL_EXIT=$?
+fi
+if [[ "$OIDC_CURL_EXIT" -ne 0 ]]; then
+  echo "GitHub OIDC token request failed (curl exit ${OIDC_CURL_EXIT})."
+  sed -n '1,3p' "$OIDC_ERROR" || true
+  exit 1
+fi
 OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_RESPONSE")"
 echo "::add-mask::${OIDC_TOKEN}"
 
 ISSUE_BODY="$(jq -nc --arg id "$RUN_ID" \
   '{run_id:$id,expires_in_seconds:3600,max_requests:24,max_output_tokens:12000}')"
-ISSUE_STATUS="$(curl --connect-timeout 10 --max-time 30 -sS \
-  -o "${RUNNER_TEMP}/gateway-issue-${CANDIDATE}.json" -w '%{http_code}' \
+ISSUE_FILE="${RUNNER_TEMP}/gateway-issue-${CANDIDATE}.json"
+ISSUE_STATUS_FILE="${RUNNER_TEMP}/gateway-issue-${CANDIDATE}.status"
+ISSUE_ERROR="${RUNNER_TEMP}/gateway-issue-${CANDIDATE}.stderr"
+ISSUE_CURL_EXIT=0
+if curl --connect-timeout 10 --max-time 30 -sS \
+  -o "$ISSUE_FILE" -w '%{http_code}' >"$ISSUE_STATUS_FILE" 2>"$ISSUE_ERROR" \
   -X POST "${ORIGIN}/admin/issue" \
   -H "Authorization: Bearer ${OIDC_TOKEN}" \
   -H "Content-Type: application/json" \
-  --data-binary "$ISSUE_BODY")"
+  --data-binary "$ISSUE_BODY"; then
+  ISSUE_CURL_EXIT=0
+else
+  ISSUE_CURL_EXIT=$?
+fi
 unset OIDC_RESPONSE OIDC_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
+rm -f "$OIDC_ERROR"
+if [[ "$ISSUE_CURL_EXIT" -ne 0 ]]; then
+  echo "Gateway token issuance transport failed (curl exit ${ISSUE_CURL_EXIT})."
+  sed -n '1,3p' "$ISSUE_ERROR" || true
+  exit 1
+fi
+ISSUE_STATUS="$(cat "$ISSUE_STATUS_FILE")"
+rm -f "$ISSUE_STATUS_FILE" "$ISSUE_ERROR"
 
 if [[ "$ISSUE_STATUS" != "200" ]]; then
   echo "Gateway rejected benchmark identity (HTTP ${ISSUE_STATUS})."
@@ -103,8 +130,6 @@ for repetition in 1 2 3; do
     --entrypoint socat "$IMAGE" \
     TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/gateway.sock \
     >/dev/null
-  sleep 0.3
-
   docker create \
     --name "$AGENT_NAME" \
     --network "container:${PROXY_NAME}" \
@@ -123,6 +148,19 @@ for repetition in 1 2 3; do
     --workdir /workspace --entrypoint sleep "$IMAGE" infinity >/dev/null
   docker start "$AGENT_NAME" >/dev/null
   docker cp "${STARTER}/." "$AGENT_NAME:/workspace/"
+  PROXY_READY=0
+  for _ in $(seq 1 30); do
+    if docker exec --user 10001:10001 "$AGENT_NAME" python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8765/health", timeout=1).read()' >/dev/null 2>&1; then
+      PROXY_READY=1
+      break
+    fi
+    sleep 0.1
+  done
+  if [[ "$PROXY_READY" -ne 1 ]]; then
+    echo "The isolated model broker proxy did not become ready."
+    docker logs "$PROXY_NAME" 2>&1 | sed -n '1,10p' || true
+    exit 1
+  fi
   docker exec --user 10001:10001 "$AGENT_NAME" python3 /opt/benchmark/isolation_probe.py
 
   echo "Isolation probe passed. Running ${CANDIDATE} agent."
