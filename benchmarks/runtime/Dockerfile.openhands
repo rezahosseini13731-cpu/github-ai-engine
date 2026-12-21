@@ -8,7 +8,8 @@ RUN apt-get update \
     && mkdir -p /opt/benchmark /workspace /run \
     && touch /run/gateway.sock \
     && chown -R 10001:10001 /home/agent /workspace
-RUN python -m pip install --no-cache-dir "openhands-sdk==1.73.1" "openhands-tools==1.73.1"
+RUN python -m pip install --no-cache-dir "openhands-sdk==1.73.1" "openhands-tools==1.73.1" \
+    && python -c "from openhands.sdk import LLM, Agent, Conversation; from openhands.sdk.tool import Tool; from openhands.tools.file_editor import FileEditorTool; from openhands.tools.terminal import TerminalTool"
 COPY benchmarks/runtime/isolation_probe.py /opt/benchmark/isolation_probe.py
 COPY benchmarks/runtime/openhands_agent.py /opt/benchmark/openhands_agent.py
 COPY benchmarks/tasks/text-metrics.md /opt/benchmark/task.md
