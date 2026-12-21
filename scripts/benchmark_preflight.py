@@ -1,8 +1,6 @@
-"""Offline structural checks for the synthetic runtime benchmark."""
-
+"""Offline structural checks for the synthetic isolated-agent benchmark."""
 from pathlib import Path
 import sys
-
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
@@ -11,8 +9,18 @@ REQUIRED = (
     "benchmarks/fixtures/text-metrics/README.md",
     "benchmarks/fixtures/text-metrics/src/text_metrics.py",
     "benchmarks/evaluator/test_text_metrics.py",
+    "benchmarks/runtime/gateway_broker.py",
+    "benchmarks/runtime/isolation_probe.py",
+    "benchmarks/runtime/openhands_agent.py",
+    "benchmarks/runtime/opencode.json",
+    "benchmarks/runtime/Dockerfile.openhands",
+    "benchmarks/runtime/Dockerfile.opencode",
+    "benchmarks/runtime/Dockerfile.evaluator",
+    "benchmarks/runtime/evaluate_in_sandbox.py",
+    "scripts/run_isolated_benchmark.sh",
+    "scripts/inspect_benchmark_candidate.py",
+    "scripts/summarize_benchmark.py",
 )
-
 
 def main() -> int:
     missing = [path for path in REQUIRED if not (ROOT / path).is_file()]
@@ -21,22 +29,51 @@ def main() -> int:
         for path in missing:
             print(f"- {path}")
         return 1
-
     fixture = (ROOT / "benchmarks/fixtures/text-metrics/src/text_metrics.py").read_text()
     if "NotImplementedError" not in fixture:
         print("Benchmark preflight failed: starter fixture must remain unimplemented.")
         return 1
-
     task = (ROOT / "benchmarks/tasks/text-metrics.md").read_text()
     evaluator = (ROOT / "benchmarks/evaluator/test_text_metrics.py").read_text()
     if "summarize_text" not in task or "summarize_text" not in evaluator:
         print("Benchmark preflight failed: task/evaluator API mismatch.")
         return 1
+    if "unique_word_count" not in evaluator or "BENCHMARK_TARGET_PATH" not in evaluator:
+        print("Benchmark preflight failed: independent evaluator configuration is incomplete.")
+        return 1
 
-    print("Benchmark preflight passed: synthetic fixture and independent evaluator are present.")
-    print("No agent was launched; no model request or code execution was performed.")
+    openhands = (ROOT / "benchmarks/runtime/Dockerfile.openhands").read_text()
+    opencode = (ROOT / "benchmarks/runtime/Dockerfile.opencode").read_text()
+    evaluator_dockerfile = (ROOT / "benchmarks/runtime/Dockerfile.evaluator").read_text()
+    runner = (ROOT / "scripts/run_isolated_benchmark.sh").read_text()
+    workflow = (ROOT / ".github/workflows/runtime-benchmark.yml").read_text()
+    broker = (ROOT / "benchmarks/runtime/gateway_broker.py").read_text()
+    checks = (
+        ("OpenHands SDK pin", "openhands-sdk==1.73.1" in openhands),
+        ("OpenHands tools pin", "openhands-tools==1.73.1" in openhands),
+        ("OpenCode CLI pin", "@opencode/cli@2.6.6" in opencode),
+        ("evaluator pytest pin", "pytest==" in evaluator_dockerfile),
+        ("non-root candidate UID", "--user 10001:10001" in runner),
+        ("read-only candidate root", "--read-only" in runner),
+        ("capability drop", "--cap-drop ALL" in runner),
+        ("networkless proxy", "--network none" in runner),
+        ("candidate shares only proxy network namespace", '--network "container:' in runner),
+        ("networkless evaluator", "--network none" in runner),
+        ("fixed model broker", 'MODEL = "@cf/zai-org/glm-4.7-flash"' in broker),
+        ("manual benchmark workflow", "workflow_dispatch:" in workflow),
+        ("OIDC permission", "id-token: write" in workflow),
+        ("separate candidate jobs", "openhands-benchmark:" in workflow and "opencode-benchmark:" in workflow),
+        ("standard VM runner", "runs-on: ubuntu-24.04" in workflow and "ubuntu-slim" not in workflow),
+    )
+    failed = [name for name, ok in checks if not ok]
+    if failed:
+        print("Benchmark preflight failed:")
+        for name in failed:
+            print(f"- {name}")
+        return 1
+    print("Benchmark preflight passed: pinned candidates, separate evaluator, bounded gateway broker, and isolated runner structure are present.")
+    print("This check did not launch an agent or make a model request.")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
