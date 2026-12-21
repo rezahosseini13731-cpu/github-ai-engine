@@ -146,7 +146,7 @@ def make_handler(origin: str, run_token: str, metrics_path: str):
                     upstream = opener.open(upstream_request, timeout=90)
                 except HTTPError as exc:
                     upstream = exc
-                status = int(upstream.status)
+                status = int(getattr(upstream, "status", getattr(upstream, "code", 200)))
                 response_type = upstream.headers.get("Content-Type", "application/json")
                 response_body = upstream.read(MAX_RESPONSE_BYTES + 1)
                 if len(response_body) > MAX_RESPONSE_BYTES:
