@@ -38,6 +38,9 @@ def normalize_payload(value: object) -> dict:
     body = dict(value)
     body["model"] = MODEL
     body["max_tokens"] = min(requested, MAX_OUTPUT_TOKENS)
+    body["temperature"] = 0.0
+    body["top_p"] = 1.0
+    body["n"] = 1
     body.pop("max_completion_tokens", None)
     return body
 
