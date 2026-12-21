@@ -35,8 +35,12 @@
 - [x] Token and cost budget enforcement with fail-closed overrun
 - [x] Project Owner approval inbox and decision endpoints
 - [x] Provider-independent runtime adapter contract and explicit registry
-- [ ] Task planner, structured plans, resumability and agent-run lifecycle
-- [ ] Agent handoff contracts and independent QA/Security gates
+- [x] Strict task-plan schema, dependency DAG validation, per-step budget ceilings, and versioned plan persistence
+- [x] Exact-payload Owner approval and plan revision/rejection lifecycle
+- [x] Persistent specialist agent-run lifecycle and immutable handoff binding
+- [ ] Model-generated plans, resumability, and end-to-end agent-run lifecycle orchestration
+- [x] Agent handoff/output contracts and deterministic role-routing validation
+- [ ] Independent QA/Security gates with artifact verification
 - [ ] Provider response validation, token/cost telemetry, retries and orchestration
 
 ## Phase 3 — GitHub integration
@@ -50,7 +54,7 @@
 ## Phase 4 — execution engine and sandbox
 - [x] Desk review of OpenHands SDK and OpenCode with version-pinned evaluation targets
 - [x] Docker sandbox prototype with fail-closed network/filesystem/resource controls
-- [ ] Install and smoke-test pinned OpenHands SDK and OpenCode versions in isolated CI
+- [x] Install and smoke-test pinned OpenHands SDK and OpenCode versions in isolated CI
 - [ ] Head-to-head synthetic coding benchmark using identical prompts and acceptance tests
 - [ ] Real Docker/rootless execution and adversarial escape/egress tests
 - [ ] Select runtime adapter based on reproducible results
