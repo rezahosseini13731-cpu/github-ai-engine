@@ -130,6 +130,7 @@ def upgrade() -> None:
         sa.Column("agent_role", sa.String(32), nullable=False),
         sa.Column("provider", sa.String(64), nullable=False),
         sa.Column("model", sa.String(160), nullable=False),
+        sa.Column("handoff_sha256", sa.String(64), nullable=False),
         sa.Column("status", sa.String(32), nullable=False),
         sa.Column("input_tokens", sa.Integer(), nullable=True),
         sa.Column("output_tokens", sa.Integer(), nullable=True),
