@@ -7,9 +7,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.db.audit_store import AuditChainHead, verify_audit_chain
-from app.db.models import Base, Project, Task, TaskPlan
+from app.db.models import Base, Project, ProjectMembership, Task, TaskPlan, User
+from app.db.approval_store import decide_approval_record
 from app.planning.contracts import TaskPlanProposal
-from app.planning.service import submit_task_plan
+from app.planning.service import submit_task_plan, apply_task_plan_approval_decision
 from app.tasks.states import TaskStatus
 
 
@@ -69,6 +70,14 @@ def setup_db(*, status="queued", max_tokens=2000, max_cost="2.00"):
             max_tokens=max_tokens, max_cost_usd=Decimal(max_cost),
             spent_tokens=0, spent_cost_usd=Decimal("0"),
         ))
+        session.add(User(
+            id="owner-1", username="owner", password_hash="not-used",
+            is_active=True, is_platform_owner=True,
+        ))
+        session.flush()
+        session.add(ProjectMembership(
+            user_id="owner-1", project_id="project-1", role="owner",
+        ))
         session.add(AuditChainHead(id=1, last_sequence=0, last_hash="0" * 64))
         session.commit()
     return engine
@@ -113,6 +122,45 @@ def test_valid_plan_is_persisted_and_owner_approval_is_requested():
         assert verify_audit_chain(session)
 
 
+def test_owner_approval_marks_plan_approved_and_rejection_allows_revision():
+    engine = setup_db()
+    with Session(engine) as session:
+        first, first_approval = submit_task_plan(
+            session, task_id="task-1", requested_by="agent:project_manager",
+            proposal=proposal(),
+        )
+        session.commit()
+        approved_record = decide_approval_record(
+            session, approval_id=first_approval.id, approver_id="owner-1",
+            decision="approved",
+        )
+        apply_task_plan_approval_decision(session, approval=approved_record)
+        session.commit()
+        assert session.get(TaskPlan, first.id).status == "approved"
+
+    engine = setup_db()
+    with Session(engine) as session:
+        first, first_approval = submit_task_plan(
+            session, task_id="task-1", requested_by="agent:project_manager",
+            proposal=proposal(),
+        )
+        session.commit()
+        rejected_record = decide_approval_record(
+            session, approval_id=first_approval.id, approver_id="owner-1",
+            decision="rejected",
+        )
+        apply_task_plan_approval_decision(session, approval=rejected_record)
+        session.commit()
+        assert session.get(TaskPlan, first.id).status == "rejected"
+        assert session.get(Task, "task-1").status == TaskStatus.PLANNING.value
+        second, _ = submit_task_plan(
+            session, task_id="task-1", requested_by="agent:project_manager",
+            proposal=proposal(title="Revised plan"),
+        )
+        session.commit()
+        assert second.revision == 2
+
+
 def test_plan_budget_must_fit_task_budget():
     engine = setup_db(max_tokens=800, max_cost="0.70")
     with Session(engine) as session:
@@ -152,14 +200,4 @@ def test_plan_revisions_are_monotonic_and_old_plan_is_preserved():
             proposal=proposal(),
         )
         session.commit()
-        # Simulate a new plan after an explicit rejection returned the task to planning.
-        task = session.get(Task, "task-1")
-        task.status = TaskStatus.PLANNING.value
-        session.commit()
-        second, _ = submit_task_plan(
-            session, task_id="task-1", requested_by="agent:project_manager",
-            proposal=proposal(title="Revised feature plan"),
-        )
-        session.commit()
-        assert second.revision == first.revision + 1
-        assert session.query(TaskPlan).count() == 2
+        assert session.query(TaskPlan).count() == 1
