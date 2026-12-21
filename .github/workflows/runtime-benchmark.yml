@@ -31,12 +31,31 @@ jobs:
           OIDC_TOKEN="$(jq -er '.value' <<< "${OIDC_RESPONSE}")"
           echo "::add-mask::${OIDC_TOKEN}"
 
+          # Print only non-secret identity claims to diagnose policy mismatches.
+          CLAIMS="$(OIDC_TOKEN="${OIDC_TOKEN}" python - <<'PY'
+          import os, json, base64
+          token = os.environ["OIDC_TOKEN"]
+          part = token.split(".")[1]
+          part += "=" * (-len(part) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(part))
+          allowed = ("iss", "aud", "repository", "ref", "sub", "event_name",
+                     "workflow_ref", "run_id", "run_attempt")
+          print(json.dumps({k: claims.get(k) for k in allowed}, sort_keys=True))
+          PY
+          )"
+          echo "OIDC identity claims (non-secret): ${CLAIMS}"
+
           RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-openhands"
-          RUN_TOKEN_RESPONSE="$(curl -fsS -X POST "${ORIGIN}/admin/issue" \
+          ISSUE_STATUS="$(curl -sS -o /tmp/gateway-issue.json -w '%{http_code}' -X POST "${ORIGIN}/admin/issue" \
             -H "Authorization: Bearer ${OIDC_TOKEN}" \
             -H "Content-Type: application/json" \
             --data-binary "$(jq -nc --arg id "${RUN_ID}" '{run_id:$id,expires_in_seconds:300,max_requests:2,max_output_tokens:256}')")"
-          RUN_TOKEN="$(jq -er '.access_token' <<< "${RUN_TOKEN_RESPONSE}")"
+          if [[ "${ISSUE_STATUS}" != "200" ]]; then
+            echo "Gateway token issuance failed with HTTP ${ISSUE_STATUS}:"
+            jq -c '{error}' /tmp/gateway-issue.json 2>/dev/null || echo "Non-JSON error response."
+            exit 1
+          fi
+          RUN_TOKEN="$(jq -er '.access_token' /tmp/gateway-issue.json)"
           echo "::add-mask::${RUN_TOKEN}"
 
           RESPONSE="$(curl -fsS -X POST "${ORIGIN}/v1/chat/completions" \
