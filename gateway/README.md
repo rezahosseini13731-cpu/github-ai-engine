@@ -10,7 +10,7 @@ This Worker is a credential boundary for the synthetic OpenHands/OpenCode benchm
 - The issuer secret and HMAC signing secret are separate Worker secrets. The issuer secret must stay in the trusted control plane.
 - Issued run tokens are HMAC-signed, short-lived, audience-bound, and scoped to one run ID.
 - A Durable Object atomically enforces per-run request and conservative output-token reservation budgets across concurrent calls.
-- Request body, output-token per-call, total reserved output-token, and request-count limits are enforced.
+- Per-request body (64 KiB), cumulative per-run input (256 KiB), output-token per-call, total reserved output-token, and request-count limits are enforced.
 - No CORS policy is enabled. The gateway does not offer arbitrary URL forwarding or model selection.
 
 The token budget reserves the requested maximum output tokens for each call; it intentionally does not refund unused tokens. This is conservative and prevents parallel requests from overspending the configured ceiling.
