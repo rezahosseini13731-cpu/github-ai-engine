@@ -7,7 +7,7 @@ import json
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.approval_store import create_approval_record
+from app.db.approval_store import create_approval_record, consume_approval_record
 from app.db.audit_store import append_audit_event
 from app.db.models import ApprovalRecord, Project, Task, TaskPlan
 from app.planning.contracts import TaskPlanProposal
@@ -169,6 +169,80 @@ def apply_task_plan_approval_decision(
             project_id=task.project_id,
             action="task.plan.owner_decision",
             outcome=approval.status,
+            details={
+                "task_id": task.id,
+                "plan_id": plan.id,
+                "plan_revision": plan.revision,
+                "plan_sha256": plan.plan_sha256,
+                "approval_id": approval.id,
+            },
+        )
+        session.flush()
+        return plan
+
+
+def consume_approved_task_plan(
+    session: Session,
+    *,
+    approval_id: str,
+) -> TaskPlan:
+    """Consume the exact Owner-approved plan and move its task into the approved state."""
+    with _transaction(session):
+        plan = session.scalar(
+            select(TaskPlan).where(TaskPlan.approval_id == approval_id).with_for_update()
+        )
+        if plan is None:
+            raise LookupError("Task plan approval not found")
+        if plan.status != "approved":
+            raise PermissionError("Task plan has not been approved by an Owner")
+
+        from app.db.models import ApprovalRecord
+        approval = session.scalar(
+            select(ApprovalRecord).where(ApprovalRecord.id == approval_id).with_for_update()
+        )
+        if approval is None or approval.status != "approved":
+            raise PermissionError("Matching Owner approval is not available")
+
+        try:
+            payload = json.loads(approval.payload_json)
+        except (TypeError, ValueError) as exc:
+            raise PermissionError("Approved plan payload is invalid") from exc
+        if (
+            payload.get("task_id") != plan.task_id
+            or payload.get("plan_revision") != plan.revision
+            or payload.get("plan_sha256") != plan.plan_sha256
+        ):
+            raise PermissionError("Approved payload does not match the persisted plan")
+
+        task = session.scalar(
+            select(Task).where(Task.id == plan.task_id).with_for_update()
+        )
+        if task is None or task.status != TaskStatus.AWAITING_APPROVAL.value:
+            raise PermissionError("Task is not awaiting this approved plan")
+
+        consume_approval_record(
+            session,
+            approval_id=approval.id,
+            actor_id=approval.requested_by,
+            project_id=task.project_id,
+            action="task.execute",
+            payload=payload,
+        )
+        transition_task(
+            session,
+            task_id=task.id,
+            actor_id="agent:project_manager",
+            target=TaskStatus.APPROVED,
+            system=True,
+            approval_id=approval.id,
+        )
+        plan.status = "accepted_for_execution"
+        append_audit_event(
+            session,
+            actor_id="agent:project_manager",
+            project_id=task.project_id,
+            action="task.plan.accepted_for_execution",
+            outcome="success",
             details={
                 "task_id": task.id,
                 "plan_id": plan.id,
