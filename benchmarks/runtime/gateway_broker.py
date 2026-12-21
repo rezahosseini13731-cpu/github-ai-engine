@@ -10,6 +10,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 MODEL = "@cf/zai-org/glm-4.7-flash"
 MODEL_ALIASES = {MODEL, f"openai/{MODEL}"}
 DUMMY_AUTH = "Bearer benchmark-placeholder"
+USER_AGENT = "HOSSEINI-GitHub-AI-Engine-Benchmark/1.0"
 MAX_REQUEST_BYTES = 64 * 1024
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_OUTPUT_TOKENS = 512
@@ -181,7 +182,7 @@ def make_handler(origin: str, run_token: str, metrics_path: str):
                 origin + "/v1/chat/completions",
                 data=json.dumps(body, separators=(",", ":")).encode(),
                 headers={"Authorization": f"Bearer {run_token}", "Content-Type": "application/json",
-                         "Accept": "text/event-stream, application/json"},
+                         "Accept": "text/event-stream, application/json", "User-Agent": USER_AGENT},
                 method="POST",
             )
             status, response_body, response_type = 502, b'{"error":"upstream_unavailable"}', "application/json"
