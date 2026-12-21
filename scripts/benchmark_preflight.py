@@ -63,6 +63,7 @@ def main() -> int:
         ("OpenCode update checks disabled", opencode_config["update"] == "disable"),
         ("evaluator pytest pin", "pytest==" in evaluator_dockerfile),
         ("non-root candidate UID", "--user 10001:10001" in runner),
+        ("fresh local Git baseline", "git -C /workspace init -q" in runner),
         ("read-only candidate root", "--read-only" in runner),
         ("capability drop", "--cap-drop ALL" in runner),
         ("networkless proxy", "--network none" in runner),
