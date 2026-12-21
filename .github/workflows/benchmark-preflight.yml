@@ -1,4 +1,4 @@
-name: Runtime benchmark preflight
+name: Agent MVP preflight
 
 on:
   pull_request:
@@ -6,6 +6,7 @@ on:
     paths:
       - "benchmarks/**"
       - "scripts/**"
+      - "tests/**"
       - ".github/workflows/benchmark-preflight.yml"
       - ".github/workflows/runtime-benchmark.yml"
   workflow_dispatch:
@@ -14,13 +15,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: benchmark-preflight-${{ github.workflow }}-${{ github.ref }}
+  group: agent-mvp-preflight-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -30,24 +31,18 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.12"
-      - name: Validate benchmark structure and security gates
-        run: python scripts/benchmark_preflight.py
-      - name: Compile Python sources and check shell syntax
+      - name: Compile and validate MVP guardrails
         run: |
           python -m compileall -q benchmarks scripts tests
-          bash -n scripts/run_isolated_benchmark.sh
+          python scripts/benchmark_preflight.py
+          bash -n scripts/run_agent_mvp.sh
+          bash -n scripts/start_isolated_proxy.sh
           bash -n scripts/test_proxy_bridge.sh
-          bash -n benchmarks/runtime/run_opencode.sh
-      - name: Build OpenHands candidate image
-        run: docker build --pull -f benchmarks/runtime/Dockerfile.openhands -t ghai-openhands:preflight .
-      - name: Build OpenCode candidate image
-        run: docker build --pull -f benchmarks/runtime/Dockerfile.opencode -t ghai-opencode:preflight .
+      - name: Build minimal agent image
+        run: docker build --pull -f benchmarks/runtime/Dockerfile.opencode -t ghai-agent:mvp .
       - name: Build no-network evaluator image
-        run: docker build --pull -f benchmarks/runtime/Dockerfile.evaluator -t ghai-evaluator:preflight .
-
-      - name: Test proxy bridge and adversarial isolation for both candidates
+        run: docker build --pull -f benchmarks/runtime/Dockerfile.evaluator -t ghai-evaluator:mvp .
+      - name: Verify isolated proxy, seed transfer, and security probe
         env:
           RUNTIME_GATEWAY_ORIGIN: ${{ vars.RUNTIME_GATEWAY_ORIGIN }}
-        run: |
-          bash scripts/test_proxy_bridge.sh ghai-openhands:preflight
-          bash scripts/test_proxy_bridge.sh ghai-opencode:preflight
+        run: bash scripts/test_proxy_bridge.sh ghai-agent:mvp
