@@ -1,0 +1,45 @@
+name: Deploy runtime credential gateway
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-gateway-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: gateway-deploy
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Deploy Worker and set runtime secrets
+        working-directory: gateway
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKERS_AI_RUNTIME_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN}" || -z "${CLOUDFLARE_ACCOUNT_ID}" || -z "${WORKERS_AI_RUNTIME_TOKEN}" ]]; then
+            echo "Missing one or more required GitHub Actions secrets."
+            exit 1
+          fi
+
+          npx --yes wrangler@4.45.0 deploy --config wrangler.toml
+
+          SIGNING_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::${SIGNING_SECRET}"
+
+          printf '%s' "${CLOUDFLARE_ACCOUNT_ID}" | npx --yes wrangler@4.45.0 secret put CLOUDFLARE_ACCOUNT_ID --config wrangler.toml
+          printf '%s' "${WORKERS_AI_RUNTIME_TOKEN}" | npx --yes wrangler@4.45.0 secret put CLOUDFLARE_API_TOKEN --config wrangler.toml
+          printf '%s' "${SIGNING_SECRET}" | npx --yes wrangler@4.45.0 secret put SIGNING_SECRET --config wrangler.toml
+
+          echo "Gateway Worker deployed and runtime secrets configured."
