@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db.approval_store import create_approval_record
 from app.db.audit_store import append_audit_event
-from app.db.models import Project, Task, TaskPlan
+from app.db.models import ApprovalRecord, Project, Task, TaskPlan
 from app.planning.contracts import TaskPlanProposal
 from app.tasks.service import transition_task
 from app.tasks.states import TaskStatus
@@ -115,3 +115,67 @@ def submit_task_plan(
         )
         session.flush()
         return plan, approval
+
+
+def apply_task_plan_approval_decision(
+    session: Session,
+    *,
+    approval: ApprovalRecord,
+) -> TaskPlan | None:
+    """Apply an Owner's decision to its exact plan; rejected plans return to planning."""
+    with _transaction(session):
+        plan = session.scalar(
+            select(TaskPlan).where(TaskPlan.approval_id == approval.id).with_for_update()
+        )
+        if plan is None:
+            return None
+        if plan.status != "pending_approval":
+            raise ValueError("Task plan approval has already been resolved")
+        try:
+            payload = json.loads(approval.payload_json)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Task plan approval payload is invalid") from exc
+        if (
+            payload.get("task_id") != plan.task_id
+            or payload.get("plan_revision") != plan.revision
+            or payload.get("plan_sha256") != plan.plan_sha256
+        ):
+            raise PermissionError("Approval payload does not match the persisted task plan")
+
+        task = session.scalar(
+            select(Task).where(Task.id == plan.task_id).with_for_update()
+        )
+        if task is None or task.status != TaskStatus.AWAITING_APPROVAL.value:
+            raise PermissionError("Task is not awaiting this plan decision")
+
+        if approval.status == "approved":
+            plan.status = "approved"
+        elif approval.status == "rejected":
+            plan.status = "rejected"
+            transition_task(
+                session,
+                task_id=task.id,
+                actor_id=approval.approved_by or "owner",
+                target=TaskStatus.PLANNING,
+                system=True,
+                reason="task_plan_rejected",
+            )
+        else:
+            raise ValueError("Task plan approval must be approved or rejected")
+
+        append_audit_event(
+            session,
+            actor_id=approval.approved_by or "owner",
+            project_id=task.project_id,
+            action="task.plan.owner_decision",
+            outcome=approval.status,
+            details={
+                "task_id": task.id,
+                "plan_id": plan.id,
+                "plan_revision": plan.revision,
+                "plan_sha256": plan.plan_sha256,
+                "approval_id": approval.id,
+            },
+        )
+        session.flush()
+        return plan
