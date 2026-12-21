@@ -33,6 +33,14 @@ jobs:
         env:
           RUNTIME_GATEWAY_ORIGIN: ${{ vars.RUNTIME_GATEWAY_ORIGIN }}
         run: bash scripts/run_isolated_benchmark.sh openhands ghai-openhands:${{ github.run_id }} ghai-evaluator:${{ github.run_id }}
+      - name: Upload sanitized OpenHands results (7 days)
+        if: always() && hashFiles('benchmark-artifacts/openhands/**') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: openhands-benchmark-${{ github.run_id }}
+          path: benchmark-artifacts/openhands/
+          retention-days: 7
+          if-no-files-found: warn
 
   opencode-benchmark:
     name: OpenCode CLI (3 isolated repetitions)
@@ -55,3 +63,11 @@ jobs:
         env:
           RUNTIME_GATEWAY_ORIGIN: ${{ vars.RUNTIME_GATEWAY_ORIGIN }}
         run: bash scripts/run_isolated_benchmark.sh opencode ghai-opencode:${{ github.run_id }} ghai-evaluator:${{ github.run_id }}
+      - name: Upload sanitized OpenCode results (7 days)
+        if: always() && hashFiles('benchmark-artifacts/opencode/**') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: opencode-benchmark-${{ github.run_id }}
+          path: benchmark-artifacts/opencode/
+          retention-days: 7
+          if-no-files-found: warn
