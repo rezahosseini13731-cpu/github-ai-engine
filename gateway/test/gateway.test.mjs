@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RunBudget, sign, verify, verifyGitHubOidc, validateIssueRequest } from "../src/index.mjs";
+import { RunBudget, sign, verify, verifyGitHubOidc, validateIssueRequest, budgetFailureStatus } from "../src/index.mjs";
 
 test("accepts bounded run-token policy", () => {
   assert.deepEqual(validateIssueRequest({ run_id: "openhands-01" }), {
@@ -166,4 +166,11 @@ test("GitHub OIDC issuance accepts only the exact benchmark workflow identity", 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("maps cumulative input exhaustion to non-retryable HTTP 413", () => {
+  assert.equal(budgetFailureStatus({ reason: "input_budget_exhausted" }), 413);
+  assert.equal(budgetFailureStatus({ reason: "request_budget_exhausted" }), 429);
+  assert.equal(budgetFailureStatus({ reason: "token_budget_exhausted" }), 429);
 });
