@@ -96,7 +96,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/admin/issue") {
-      if (!env.ISSUER_SECRET || request.headers.get("authorization") !== `Bearer ${env.ISSUER_SECRET}`) {
+      if (!env.ISSUER_SECRET || !env.SIGNING_SECRET) return json({ error: "issuer_not_configured" }, 503);
+      if (request.headers.get("authorization") !== `Bearer ${env.ISSUER_SECRET}`) {
         return json({ error: "unauthorized" }, 401);
       }
       let body;
@@ -162,14 +163,20 @@ export default {
     if (!budgetResponse.ok) return json({ error: "run_budget_exhausted", details: await budgetResponse.json() }, 429);
 
     const endpoint = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`;
-    const upstream = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+    let upstream;
+    try {
+      upstream = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(60000),
+      });
+    } catch {
+      return json({ error: "upstream_unavailable_or_timed_out" }, 502);
+    }
     const declaredLength = Number(upstream.headers.get("content-length") || 0);
     if (declaredLength > 1024 * 1024) return json({ error: "upstream_response_too_large" }, 502);
     const reader = upstream.body?.getReader();
