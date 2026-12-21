@@ -84,7 +84,7 @@ printf 'isolated workspace seed passed\\n' > "$SEED_DIR/seed-probe.txt"
 echo "Testing read-only candidate workspace seeding through docker exec stdin."
 tar -C "$SEED_DIR" -cf - . |
   docker exec -i --user 10001:10001 "$AGENT_NAME" \
-    python3 -c 'import sys, tarfile; tarfile.open(fileobj=sys.stdin.buffer, mode="r|").extractall("/workspace", filter="data")'
+    python3 /opt/benchmark/seed_workspace.py
 docker exec --user 10001:10001 "$AGENT_NAME" \
   python3 -c 'from pathlib import Path; p=Path("/workspace/seed-probe.txt"); assert p.read_text(encoding="utf-8") == "isolated workspace seed passed\\n"; print("workspace_seed_transfer: passed")'
 docker exec --user 10001:10001 "$AGENT_NAME" \
