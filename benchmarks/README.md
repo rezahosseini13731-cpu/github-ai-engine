@@ -36,7 +36,8 @@ Do not declare a winner from one run. If either candidate fails to expose reliab
 
 The intended arrangement is:
 
-- A disposable, dedicated VM or microVM per candidate run.
+- One fresh VM per candidate run. GitHub-hosted standard runners such as `ubuntu-latest` provision a new VM per job and decommission it afterward, so they are a practical low-cost first host for this synthetic benchmark. Use separate jobs for the two candidates. Do not use `ubuntu-slim`: it runs in a container on a shared VM, not a dedicated VM.
+- For any longer-lived or production-adjacent use, move to a dedicated VM or microVM per run.
 - Non-root agent user; read-only root filesystem; only the synthetic workspace writable.
 - No Docker socket, host home directory, cloud metadata endpoint, GitHub credentials, repository write token, or control-plane environment mounted into the agent VM.
 - Default-deny network. Agent egress only to a narrow model-gateway endpoint; no arbitrary internet or GitHub access.
@@ -50,7 +51,7 @@ A Docker container alone is not accepted as proof of a strong isolation boundary
 
 ## Why the live run is gated
 
-The current repository has a read-only Cloudflare Workers AI token. Passing that token into an agent process or its workspace would expose it to untrusted model-generated commands. The GitHub-hosted runner also is not a dedicated per-run VM security boundary for this purpose.
+The current repository has a read-only Cloudflare Workers AI token. Passing that token into an agent process or its workspace would expose it to untrusted model-generated commands. A standard GitHub-hosted runner is a fresh VM per job, but the model credential still must not be present in the agent container or process. The planned credential gateway must run separately and issue a short-lived, budget-limited run token.
 
 Therefore this foundation deliberately contains no workflow that injects Cloudflare secrets into an agent job and no automatic agent execution. The live benchmark remains blocked until the separate gateway and disposable-VM isolation controls are implemented and independently tested.
 
