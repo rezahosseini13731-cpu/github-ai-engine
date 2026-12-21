@@ -17,7 +17,11 @@ def test_initial_migration_builds_schema_and_audit_genesis(tmp_path, monkeypatch
     assert "handoff_sha256" in agent_run_columns
     assert "task_plans" in tables
     plan_columns = {column["name"] for column in inspect(engine).get_columns("task_plans")}
-    assert {"plan_json", "plan_sha256", "approval_id", "revision"}.issubset(plan_columns)
+    assert {
+        "plan_json", "plan_sha256", "approval_id", "revision",
+        "planner_provider", "planner_model", "planner_input_tokens",
+        "planner_output_tokens", "planner_cost_usd",
+    }.issubset(plan_columns)
     with engine.connect() as connection:
         row = connection.execute(
             text("SELECT id, last_sequence, last_hash FROM audit_chain_head WHERE id = 1")
