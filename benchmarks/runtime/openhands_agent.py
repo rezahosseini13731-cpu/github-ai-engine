@@ -4,7 +4,7 @@ import os, sys
 from pathlib import Path
 from pydantic import SecretStr
 from openhands.sdk import LLM, Agent, Conversation
-from openhands.sdk.tool import Tool
+from openhands.sdk.tool.spec import Tool
 from openhands.tools.file_editor import FileEditorTool
 from openhands.tools.terminal import TerminalTool
 
