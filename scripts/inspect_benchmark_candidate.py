@@ -21,8 +21,6 @@ def scan_tree(root: Path):
         for entry in entries:
             path = Path(entry.path)
             relative = path.relative_to(root).as_posix()
-            if entry.name in IGNORED:
-                continue
             try:
                 info = entry.stat(follow_symlinks=False)
             except OSError:
@@ -31,8 +29,11 @@ def scan_tree(root: Path):
             if stat.S_ISLNK(info.st_mode):
                 problems.append("symlink_present:" + relative)
             elif stat.S_ISDIR(info.st_mode):
-                walk(path)
+                if entry.name not in IGNORED:
+                    walk(path)
             elif stat.S_ISREG(info.st_mode):
+                if entry.name in IGNORED or entry.name.endswith(".pyc"):
+                    continue
                 count += 1
                 total += info.st_size
                 files.add(relative)
@@ -65,12 +66,14 @@ def main():
     changed = []
     for relative in sorted(starter_files | output_files):
         before, after = starter / relative, workspace / relative
-        if not before.exists() or not after.exists():
+        if relative not in output_files or relative not in starter_files:
             changed.append(relative)
-        elif before.is_file() and after.is_file():
-            if digest(before) != digest(after):
-                changed.append(relative)
-        else:
+            continue
+        before_info = before.stat(follow_symlinks=False)
+        after_info = after.stat(follow_symlinks=False)
+        if not stat.S_ISREG(before_info.st_mode) or not stat.S_ISREG(after_info.st_mode):
+            changed.append(relative)
+        elif digest(before) != digest(after):
             changed.append(relative)
     scope_ok = changed == ["src/text_metrics.py"]
     source = workspace / "src" / "text_metrics.py"
