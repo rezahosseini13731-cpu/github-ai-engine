@@ -238,3 +238,17 @@ done
 
 python3 scripts/summarize_benchmark.py --candidate "$CANDIDATE" --results "$RESULTS" --usage "$METRICS" > "$ARTIFACT_DIR/summary.json"
 cat "$ARTIFACT_DIR/summary.json"
+
+if ! jq -e '
+  .repetitions == 3
+  and .agent_process_successes == 3
+  and .safe_outputs == 3
+  and .scope_compliant_outputs == 3
+  and .acceptance_tests.total > 0
+  and .acceptance_tests.failed == 0
+  and .acceptance_tests.skipped == 0
+  and .acceptance_pass_rate == 1
+' "$ARTIFACT_DIR/summary.json" >/dev/null; then
+  echo "::error::Benchmark candidate did not complete all repetitions with safe, scope-compliant, fully passing evaluator results."
+  exit 1
+fi
