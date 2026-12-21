@@ -11,7 +11,7 @@ Both candidates receive the same prompt and starter fixture in three fresh works
 - Task: implement `tasks/text-metrics.md`.
 - Fixture: `fixtures/text-metrics/`.
 - Independent acceptance tests: `evaluator/test_text_metrics.py` (not mounted into candidate containers).
-- Model: Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash`.
+- Model: Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash` (131,072-token context; function calling and reasoning supported).
 - Gateway: the deployed HOSSEINI runtime credential gateway, using a short-lived run-scoped token.
 - OpenHands: `openhands-sdk==1.73.1` and `openhands-tools==1.73.1`.
 - OpenCode: CLI `@opencode/cli@2.6.5`.
@@ -56,7 +56,7 @@ This is a layered benchmark boundary, not a claim that Docker alone is a VM or t
 - Each candidate job has a 45-minute overall timeout.
 - Metrics: acceptance tests passed/failed, patch scope compliance, safe-output status, agent exit status, duration, request count, HTTP failures, prompt/completion/total tokens, neurons, and request latency.
 
-Neurons and token counts are reported as usage measurements. No dollar cost is fabricated; a reliable applicable price schedule is not part of this test.
+Neurons and token counts are reported as usage measurements. The summary also calculates an indicative estimate from Cloudflare's published rate checked 2026-12-21 ($0.0605 per million input tokens and $0.40 per million output tokens). This is a comparison estimate, not a promise of the account's final invoice; neurons remain separately reported. [Cloudflare model and pricing details](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/).
 
 ## Scoring and decision
 
