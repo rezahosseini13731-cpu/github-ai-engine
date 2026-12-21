@@ -16,11 +16,13 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Run credential gateway unit tests
         working-directory: gateway
         run: node --test
@@ -33,7 +35,11 @@ jobs:
           cache: pip
       - name: Install
         run: python -m pip install -e ".[dev]"
-      - name: Compile
-        run: python -m compileall -q app tests
+      - name: Compile and validate benchmark guardrails
+        run: |
+          python -m compileall -q app tests benchmarks scripts
+          python scripts/benchmark_preflight.py
+          bash -n scripts/run_isolated_benchmark.sh
+          bash -n benchmarks/runtime/run_opencode.sh
       - name: Test
         run: python -m pytest
