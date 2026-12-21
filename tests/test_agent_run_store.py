@@ -107,7 +107,7 @@ def test_only_specialist_roles_can_start_runs():
                 task_id="task-1",
                 agent_role=Role.OWNER,
                 expected_from_role=Role.PROJECT_MANAGER,
-                handoff=make_handoff(to_role=Role.OWNER),
+                handoff=make_handoff(),
                 provider="cloudflare",
                 model="@cf/zai-org/glm-4.7-flash",
             )
