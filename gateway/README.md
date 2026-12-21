@@ -5,7 +5,8 @@ This Worker is a credential boundary for the synthetic OpenHands/OpenCode benchm
 ## Security properties
 
 - Only `POST /v1/chat/completions` and the separately authenticated `POST /admin/issue` endpoint are exposed.
-- Chat requests are pinned to `@cf/zai-org/glm-4.7-flash`; streaming is rejected until usage accounting is implemented and tested.
+- Chat requests are pinned to `@cf/zai-org/glm-4.7-flash`; streaming is supported and `stream_options.include_usage` is forced on.
+- Output budgets reserve the caller's requested maximum completion tokens before the upstream call. Unused reservation is not refunded, so concurrent calls cannot overspend even if a stream disconnects.
 - The Worker holds the Cloudflare Workers AI API token as a Worker secret. It is never returned to a caller or forwarded to an agent.
 - Token issuance trusts only a GitHub Actions OIDC token from the exact protected benchmark workflow on the `develop` branch; there is no reusable issuer secret.
 - The HMAC signing secret is generated during trusted deployment and stored only as a Worker secret.
@@ -52,7 +53,7 @@ node --test
 2. Keep the OIDC issuance workflow on the protected `develop` branch; only its exact workflow identity is trusted.
 3. Validate authentication, expiry, wrong audience, model allowlist, oversized bodies, concurrent budget exhaustion, and upstream error handling.
 4. Verify agent egress is limited to the gateway from disposable VMs, and that the agent cannot access metadata, GitHub credentials, host mounts, or the other candidate's workspace.
-5. Verify OpenHands and OpenCode tool-call compatibility against the gateway. Streaming is currently disabled by design.
+5. Verify OpenHands and OpenCode tool-call and streaming compatibility against the gateway, including the final usage chunk.
 6. Run at least three independent repetitions per candidate and retain raw sanitized metrics.
 
 A successful unit test or Worker deployment is not proof of VM isolation. Do not label the benchmark `ISOLATION_VALIDATED` until adversarial checks pass on the actual runner image.
