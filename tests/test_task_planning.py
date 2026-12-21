@@ -122,6 +122,8 @@ def test_valid_plan_is_persisted_and_owner_approval_is_requested():
         assert approval.action == "task.execute"
         assert approval.status == "pending"
         assert approval.payload_sha256
+        with pytest.raises(PermissionError):
+            consume_approved_task_plan(session, approval_id=approval.id)
         assert session.get(Task, "task-1").status == TaskStatus.AWAITING_APPROVAL.value
         assert verify_audit_chain(session)
 
@@ -141,8 +143,6 @@ def test_owner_approval_marks_plan_approved_and_rejection_allows_revision():
         apply_task_plan_approval_decision(session, approval=approved_record)
         session.commit()
         assert session.get(TaskPlan, first.id).status == "approved"
-        with pytest.raises(PermissionError):
-            consume_approved_task_plan(session, approval_id=first_approval.id)
         accepted = consume_approved_task_plan(session, approval_id=first_approval.id)
         session.commit()
         assert accepted.status == "accepted_for_execution"
