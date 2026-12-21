@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RunBudget, sign, verify, validateIssueRequest } from "../src/index.mjs";
+import { RunBudget, sign, verify, verifyGitHubOidc, validateIssueRequest } from "../src/index.mjs";
 
 test("accepts bounded run-token policy", () => {
   assert.deepEqual(validateIssueRequest({ run_id: "openhands-01" }), {
@@ -114,4 +114,49 @@ test("durable budget enforces cumulative input bytes", async () => {
   const over = await consume(50);
   assert.equal(over.status, 429);
   assert.deepEqual(await over.json(), { ok: false, reason: "input_budget_exhausted" });
+});
+
+
+function encodeBase64Url(value) {
+  return Buffer.from(value).toString("base64url");
+}
+
+test("GitHub OIDC issuance accepts only the exact benchmark workflow identity", async () => {
+  const pair = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"],
+  );
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  jwk.kid = "test-key";
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    iss: "https://token.actions.githubusercontent.com",
+    aud: "hosseini-runtime-gateway",
+    exp: now + 300,
+    nbf: now - 5,
+    repository: "rezahosseini13731-cpu/github-ai-engine",
+    ref: "refs/heads/develop",
+    event_name: "workflow_dispatch",
+    workflow_ref: "rezahosseini13731-cpu/github-ai-engine/.github/workflows/runtime-benchmark.yml@refs/heads/develop",
+    run_id: "123456789",
+    run_attempt: "1",
+  };
+  const header = encodeBase64Url(JSON.stringify({ alg: "RS256", kid: "test-key", typ: "JWT" }));
+  const payload = encodeBase64Url(JSON.stringify(claims));
+  const signingInput = header + "." + payload;
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(signingInput));
+  const token = signingInput + "." + Buffer.from(signature).toString("base64url");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+  try {
+    assert.deepEqual(await verifyGitHubOidc(token), claims);
+    const untrusted = { ...claims, repository: "attacker/other-repo" };
+    const badPayload = encodeBase64Url(JSON.stringify(untrusted));
+    const badInput = header + "." + badPayload;
+    const badSignature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(badInput));
+    assert.equal(await verifyGitHubOidc(badInput + "." + Buffer.from(badSignature).toString("base64url")), null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
