@@ -48,6 +48,7 @@ def main() -> int:
     runner = (ROOT / "scripts/run_isolated_benchmark.sh").read_text()
     workflow = (ROOT / ".github/workflows/runtime-benchmark.yml").read_text()
     broker = (ROOT / "benchmarks/runtime/gateway_broker.py").read_text()
+    probe = (ROOT / "benchmarks/runtime/isolation_probe.py").read_text()
     checks = (
         ("OpenHands SDK pin", "openhands-sdk==1.73.1" in openhands),
         ("OpenHands tools pin", "openhands-tools==1.73.1" in openhands),
@@ -61,6 +62,8 @@ def main() -> int:
         ("networkless evaluator", "--network none" in runner),
         ("fixed model broker", 'MODEL = "@cf/zai-org/glm-4.7-flash"' in broker),
         ("model-side web search blocked", '"web_search_options" in value' in broker),
+        ("read-only root mount is actually probed", "os.statvfs" in probe and "os.ST_RDONLY" in probe),
+        ("POST token issuance route is probed", '"/admin/issue", b"{}"' in probe),
         ("manual benchmark workflow", "workflow_dispatch:" in workflow),
         ("OIDC permission", "id-token: write" in workflow),
         ("separate candidate jobs", "openhands-benchmark:" in workflow and "opencode-benchmark:" in workflow),
