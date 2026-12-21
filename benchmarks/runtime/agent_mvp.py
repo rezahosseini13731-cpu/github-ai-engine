@@ -157,7 +157,8 @@ def main() -> None:
             function = call.get("function", {})
             name = function.get("name")
             try:
-                arguments = json.loads(function.get("arguments") or "{}")
+                raw_arguments = function.get("arguments") or "{}"
+                arguments = raw_arguments if isinstance(raw_arguments, dict) else json.loads(raw_arguments)
                 result = execute_tool(name, arguments)
             except Exception as exc:
                 result = {"error": f"{type(exc).__name__}: {str(exc)[:240]}"}
@@ -168,6 +169,9 @@ def main() -> None:
                 "tool_call_id": call.get("id", ""),
                 "content": json.dumps(result, ensure_ascii=False),
             })
+        if checks_passed:
+            print("AGENT_MVP_SUCCESS")
+            return
     if not checks_passed:
         raise RuntimeError("agent reached the step limit before checks passed")
     print("AGENT_MVP_SUCCESS")
