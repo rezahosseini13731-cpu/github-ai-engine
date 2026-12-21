@@ -18,15 +18,15 @@
 - Provider-independent runtime contract and explicit runtime registry.
 - Docker sandbox prototype with digest-pinned image, non-root user, no network, read-only root filesystem, dropped capabilities, no-new-privileges, CPU/memory/PID/time limits, bounded logs, and mandatory cleanup.
 - Specialist-agent role profiles and strict Pydantic handoff/output contracts.
-- Deterministic orchestration validation gates bind each handoff/output to task, project, step, context digest, assigned role, and token/cost budgets. These are validation primitives only; they do not call a model or execute code.
+- Deterministic orchestration validation gates bind each handoff/output to task, project, step, context digest, assigned role, and token/cost budgets. Persistent agent-run lifecycle now records provider/model, immutable handoff digest, usage, completion status, and audit events. Runs require an enabled project, a running task that has passed Owner approval, the expected sender role, and remaining task budget. These are lifecycle/validation primitives only; they do not call a model or execute code.
 - OpenHands SDK/OpenCode desk evaluation with pinned candidate versions; no engine selected.
 
 ## Validation status
 
 - Earlier full-suite CI run #172 passed on commit `bf04b378075dcf1d0ec337d017aee379253a0595`; all CI steps completed successfully.
 - Runtime candidate smoke run #4 passed on that same commit: OpenHands SDK installation/import and OpenCode CLI/SDK installation/import succeeded. This is a package/API smoke test, not an agent task benchmark.
-- New focused handoff/orchestrator tests: **22 passed** in a local isolated test harness using the fetched branch source.
-- The latest branch head is `bcdd5a6d7130312a54160761c40d2cd74d6860ac`. No GitHub Actions run was returned for this latest head, so the new changes have not yet passed the repository's full CI.
+- New focused handoff/orchestrator/agent-run tests: **29 passed** in a local isolated test harness using the fetched branch source. The migration test now asserts the persisted handoff digest column.
+- The latest branch head is `7d4f14f583fece4f183dfe8684b676de59b30472`. No GitHub Actions run was returned for the latest changes, so the updated full suite and migration have not yet passed repository CI.
 - Earlier verification on commit `e60959d6b29e243e4adb0c0c62fb5f27df0c03ea` recorded 72 tests passed, 1 warning.
 - Alembic migration was applied to a SQLite test database; metadata check found no schema drift.
 - RFC 6238 TOTP known test vector passed.
@@ -37,7 +37,7 @@
 - User invitation/creation, password reset, MFA enrollment/rotation, and IP/network rate limiting.
 - Audit integration into login/logout and all remaining sensitive actions, plus external integrity checkpoints.
 - GitHub App installation, webhook delivery/replay persistence, repository inspection, branch creation, and approved PR operations.
-- Persistent task planner, agent-run lifecycle integration, real specialist-agent LLM invocation, QA/Security independent gates, and end-to-end handoff orchestration.
+- Persistent task planner, real specialist-agent LLM invocation, QA/Security independent gates, and end-to-end handoff orchestration.
 - Fair synthetic OpenHands/OpenCode task benchmark using the same model/provider and isolated workspaces.
 - Real sandbox execution, hardened VM/microVM isolation, storage quotas, and adversarial isolation/egress tests.
 - Live PostgreSQL migration, row-locking/concurrency, and backup/restore validation.
