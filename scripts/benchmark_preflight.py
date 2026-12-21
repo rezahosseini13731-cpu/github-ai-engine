@@ -72,6 +72,7 @@ def main() -> int:
         ("networkless proxy", "--network none" in runner),
         ("writable proxy socket mountpoint", "--tmpfs /run:rw,nosuid,nodev,size=1m,uid=10002,gid=10002" in runner),
         ("preflight executes the actual isolation probe", "isolation_probe.py" in bridge_test),
+        ("proxy bridge uses live shell variable expansions", r"\${" not in bridge_test),
         ("preflight uses read-only proxy and candidate containers", bridge_test.count("--read-only") >= 2),
         ("preflight bridges a host Unix socket", 'dst=/run/gateway.sock' in bridge_test and "UNIX-CONNECT:/run/gateway.sock" in bridge_test),
         ("candidate shares only proxy network namespace", '--network "container:' in runner),
