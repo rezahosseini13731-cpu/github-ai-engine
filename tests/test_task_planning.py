@@ -114,10 +114,20 @@ def test_valid_plan_is_persisted_and_owner_approval_is_requested():
         plan, approval = submit_task_plan(
             session, task_id="task-1", requested_by="agent:project_manager",
             proposal=proposal(),
+            planner_provider="cloudflare",
+            planner_model="@cf/zai-org/glm-4.7-flash",
+            planner_input_tokens=100,
+            planner_output_tokens=80,
+            planner_cost_usd=Decimal("0.000100"),
         )
         session.commit()
         assert plan.revision == 1
         assert plan.status == "pending_approval"
+        assert plan.planner_provider == "cloudflare"
+        assert plan.planner_model == "@cf/zai-org/glm-4.7-flash"
+        assert plan.planner_input_tokens == 100
+        assert plan.planner_output_tokens == 80
+        assert plan.planner_cost_usd == Decimal("0.000100")
         assert len(plan.plan_sha256) == 64
         assert approval.action == "task.execute"
         assert approval.status == "pending"
