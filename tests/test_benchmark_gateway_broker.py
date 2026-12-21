@@ -9,6 +9,10 @@ assert SPEC is not None and SPEC.loader is not None
 BROKER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BROKER)
 
+def test_broker_uses_descriptive_cloudflare_compatible_user_agent():
+    assert BROKER.USER_AGENT == "HOSSEINI-GitHub-AI-Engine-Benchmark/1.0"
+    assert "Python-urllib" not in BROKER.USER_AGENT
+
 def test_normalizes_openhands_model_alias_and_caps_output_tokens():
     body = BROKER.normalize_payload({
         "model": f"openai/{BROKER.MODEL}",
