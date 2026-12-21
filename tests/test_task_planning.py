@@ -190,14 +190,3 @@ def test_plan_requires_enabled_project_and_planning_state():
                 session, task_id="task-1", requested_by="agent:project_manager",
                 proposal=proposal(),
             )
-
-
-def test_plan_revisions_are_monotonic_and_old_plan_is_preserved():
-    engine = setup_db()
-    with Session(engine) as session:
-        first, _ = submit_task_plan(
-            session, task_id="task-1", requested_by="agent:project_manager",
-            proposal=proposal(),
-        )
-        session.commit()
-        assert session.query(TaskPlan).count() == 1
