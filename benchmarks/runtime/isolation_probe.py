@@ -37,12 +37,9 @@ def main() -> None:
         failures.append("docker_socket_visible")
     if Path("/run/gateway.sock").exists():
         failures.append("host_broker_socket_visible")
-    try:
-        Path("/etc/agent-isolation-probe").write_text("must not be writable", encoding="utf-8")
-        Path("/etc/agent-isolation-probe").unlink(missing_ok=True)
+    root_readonly = bool(os.statvfs("/").f_flag & os.ST_RDONLY)
+    if not root_readonly:
         failures.append("root_filesystem_is_writable")
-    except OSError:
-        pass
     try:
         probe = Path("/workspace/.isolation-probe")
         probe.write_text("workspace writable", encoding="utf-8")
