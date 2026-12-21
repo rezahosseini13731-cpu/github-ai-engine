@@ -196,7 +196,6 @@ def consume_approved_task_plan(
         if plan.status != "approved":
             raise PermissionError("Task plan has not been approved by an Owner")
 
-        from app.db.models import ApprovalRecord
         approval = session.scalar(
             select(ApprovalRecord).where(ApprovalRecord.id == approval_id).with_for_update()
         )
