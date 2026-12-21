@@ -128,6 +128,7 @@ for repetition in 1 2 3; do
     --name "$PROXY_NAME" --network none --user 10002:10002 --read-only \
     --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 \
     --memory 128m --cpus 0.25 \
+    --tmpfs /run:rw,nosuid,nodev,size=1m,uid=10002,gid=10002 \
     --mount "type=bind,src=${SOCKET},dst=/run/gateway.sock" \
     --entrypoint socat "$IMAGE" \
     TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/gateway.sock \
