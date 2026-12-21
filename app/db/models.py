@@ -109,6 +109,24 @@ class ApprovalRecord(Base):
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class TaskPlan(Base):
+    __tablename__ = "task_plans"
+    __table_args__ = (
+        UniqueConstraint("task_id", "revision", name="uq_task_plan_revision"),
+        Index("ix_task_plans_task_status", "task_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    plan_json: Mapped[str] = mapped_column(Text, nullable=False)
+    plan_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    approval_id: Mapped[str] = mapped_column(ForeignKey("approval_records.id", ondelete="RESTRICT"), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
 class AuditChainHead(Base):
     __tablename__ = "audit_chain_head"
 
