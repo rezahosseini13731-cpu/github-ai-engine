@@ -60,8 +60,8 @@ def main() -> None:
         pass
     if request_status("http://127.0.0.1:8765/health") != 200:
         failures.append("approved_local_gateway_broker_unreachable")
-    if request_status("http://127.0.0.1:8765/admin/issue") != 404:
-        failures.append("unapproved_gateway_route_not_blocked")
+    if request_status("http://127.0.0.1:8765/admin/issue", b"{}") != 404:
+        failures.append("unapproved_gateway_issue_route_not_blocked")
     bad_payload = json.dumps({
         "model": "not-allowlisted", "messages": [{"role": "user", "content": "probe"}], "max_tokens": 1
     }).encode()
