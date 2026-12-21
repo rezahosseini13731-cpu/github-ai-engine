@@ -50,6 +50,7 @@ def main() -> int:
     workflow = (ROOT / ".github/workflows/runtime-benchmark.yml").read_text()
     broker = (ROOT / "benchmarks/runtime/gateway_broker.py").read_text()
     probe = (ROOT / "benchmarks/runtime/isolation_probe.py").read_text()
+    bridge_test = (ROOT / "scripts/test_proxy_bridge.sh").read_text()
     opencode_config = json.loads((ROOT / "benchmarks/runtime/opencode.json").read_text())
     opencode_model = opencode_config["providers"]["cf"]["models"]["glm-4.7-flash"]
     checks = (
@@ -70,6 +71,9 @@ def main() -> int:
         ("capability drop", "--cap-drop ALL" in runner),
         ("networkless proxy", "--network none" in runner),
         ("writable proxy socket mountpoint", "--tmpfs /run:rw,nosuid,nodev,size=1m,uid=10002,gid=10002" in runner),
+        ("preflight executes the actual isolation probe", "isolation_probe.py" in bridge_test),
+        ("preflight uses read-only proxy and candidate containers", bridge_test.count("--read-only") >= 2),
+        ("preflight bridges a host Unix socket", 'dst=/run/gateway.sock' in bridge_test and "UNIX-CONNECT:/run/gateway.sock" in bridge_test),
         ("candidate shares only proxy network namespace", '--network "container:' in runner),
         ("networkless evaluator", "--network none" in runner),
         ("fixed model broker", 'MODEL = "@cf/zai-org/glm-4.7-flash"' in broker),
