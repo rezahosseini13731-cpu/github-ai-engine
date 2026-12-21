@@ -32,7 +32,7 @@ def main():
     durations = [r.get("duration_seconds", 0) for r in runs]
     prompt_tokens = total(usage, "prompt_tokens")
     completion_tokens = total(usage, "completion_tokens")
-    pricing_complete = all(
+    pricing_complete = bool(usage) and all(
         isinstance(row.get("prompt_tokens"), (int, float))
         and isinstance(row.get("completion_tokens"), (int, float))
         for row in usage
