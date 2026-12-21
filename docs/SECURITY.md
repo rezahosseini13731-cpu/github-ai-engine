@@ -16,7 +16,7 @@
 The OpenHands/OpenCode comparison uses a separate, synthetic-only harness:
 - Each candidate runs in a disposable GitHub-hosted VM and a non-root, read-only-rootfs container.
 - The candidate container has no network interface beyond a loopback-only namespace shared with a proxy sidecar. The sidecar has no network route and mounts only a Unix socket to a narrowly scoped runner-side model broker.
-- The candidate sees only the synthetic fixture and task. It receives no GitHub token, OIDC token, Cloudflare credential, gateway run token, Docker socket, host home directory, or evaluator test file.
+- The candidate's writable project workspace contains only the synthetic fixture and task; its image also contains the pinned agent/runtime dependencies and non-secret probe/configuration files. It receives no GitHub token, OIDC token, Cloudflare credential, gateway run token, Docker socket, host home directory, or evaluator test file.
 - The runner-side broker exposes only one model route and one model ID, enforces request/response bounds and a per-run budget, and forwards to the fixed credential gateway.
 - The evaluator runs separately with no network, no credentials, a read-only root filesystem, and a read-only mount of the candidate source. Untrusted candidate code is never imported or executed by the runner host.
 - An adversarial probe must pass before any candidate is launched.
