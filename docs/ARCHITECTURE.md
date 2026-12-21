@@ -10,7 +10,7 @@ FastAPI control plane
    |-- Identity, MFA, project-specific role resolution
    |-- PostgreSQL: users, memberships, projects, tasks, approvals, audit, runs
    |-- Project registry + repository allowlist
-   |-- Task state machine, budgets, cancellation and approval gates
+   |-- Task state machine, structured plan DAG, budgets, cancellation and approval gates
    |-- Specialist agents: PM / Developer / QA / Security
    |-- Provider interface (Cloudflare GLM-4.7-Flash for development)
    |-- GitHub App adapter (least privilege, read-only first)
@@ -49,11 +49,11 @@ Proposed patch -> Owner-reviewed Pull Request
 
 ## Current implementation boundary
 
-The repository contains FastAPI health/authentication/project/task/approval routes, first platform Owner bootstrap, bearer-token validation/revocation, project-specific role resolution, password + MFA login with lockout, encrypted MFA secret storage, project registration constrained by an environment allowlist, task state machine and budget enforcement, project Owner approval inbox/decision, persistent approval lifecycle, persistent audit-chain append/verification, SQLAlchemy models, and an initial Alembic migration.
+The repository contains FastAPI health/authentication/project/task/approval/task-plan routes, first platform Owner bootstrap, bearer-token validation/revocation, project-specific role resolution, password + MFA login with lockout, encrypted MFA secret storage, project registration constrained by an environment allowlist, task state machine and budget enforcement, validated versioned task plans with dependency-DAG checks and per-step budgets, exact-payload Owner approval, persistent approval lifecycle, persistent audit-chain append/verification, SQLAlchemy models, and an initial Alembic migration.
 
 It also contains a read-only GitHub App token broker, webhook signature verifier, runtime adapter contract, and Docker sandbox prototype. OpenHands SDK is the leading candidate and OpenCode remains under evaluation; neither is installed or selected as a product runtime. The sandbox tests use a mocked Docker client only; no real container was executed.
 
-The GitHub App is not installed or connected. User invitation/creation, password reset, MFA enrollment/rotation, rate limiting, full audit integration, task planning/orchestration, specialist agent execution, repository inspection, real sandbox execution, and end-to-end PR creation remain incomplete. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
+The GitHub App is not installed or connected. User invitation/creation, password reset, MFA enrollment/rotation, rate limiting, full audit integration, model-generated task planning, full handoff orchestration, specialist LLM execution, repository inspection, real sandbox execution, and end-to-end PR creation remain incomplete. PostgreSQL connectivity and row-lock concurrency have not been validated against a live server.
 
 ## Design decisions
 
