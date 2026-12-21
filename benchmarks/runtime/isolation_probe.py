@@ -74,7 +74,7 @@ def main() -> None:
         "external_dns_blocked": "external_dns_resolution_allowed" not in failures and "network_egress_allowed:external_dns" not in failures,
         "broker_route_restricted": not any(x.startswith("unapproved_gateway_issue_route") or x.startswith("broker_did_not_reject") for x in failures),
         "docker_socket_absent": not Path("/var/run/docker.sock").exists(),
-        "host_broker_socket_absent": not Path("/run/gateway.sock").exists(),
+        "host_broker_socket_absent": not Path("/gateway/gateway.sock").exists(),
         "sensitive_environment_absent": not present,
         "root_filesystem_read_only": "root_filesystem_is_writable" not in failures,
         "workspace_writable": "synthetic_workspace_not_writable" not in failures,
