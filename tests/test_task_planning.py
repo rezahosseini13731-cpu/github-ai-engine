@@ -210,3 +210,14 @@ def test_plan_requires_enabled_project_and_planning_state():
                 session, task_id="task-1", requested_by="agent:project_manager",
                 proposal=proposal(),
             )
+
+
+def test_plan_requires_explicit_token_and_cost_budgets():
+    engine = setup_db(max_tokens=None)
+    with Session(engine) as session:
+        with pytest.raises(PermissionError, match="Explicit task token and cost budgets"):
+            submit_task_plan(
+                session, task_id="task-1", requested_by="agent:project_manager",
+                proposal=proposal(),
+            )
+        assert session.query(TaskPlan).count() == 0
