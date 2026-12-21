@@ -138,7 +138,7 @@ test("GitHub OIDC issuance accepts only the exact benchmark workflow identity", 
     nbf: now - 5,
     repository: "rezahosseini13731-cpu/github-ai-engine",
     ref: "refs/heads/develop",
-    sub: "repo:rezahosseini13731-cpu/github-ai-engine:ref:refs/heads/develop",
+    sub: "repo:rezahosseini13731-cpu@364426163/github-ai-engine@1504894487:ref:refs/heads/develop",
     event_name: "workflow_dispatch",
     workflow_ref: "rezahosseini13731-cpu/github-ai-engine/.github/workflows/runtime-benchmark.yml@refs/heads/develop",
     run_id: "123456789",
@@ -153,6 +153,11 @@ test("GitHub OIDC issuance accepts only the exact benchmark workflow identity", 
   globalThis.fetch = async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
   try {
     assert.deepEqual(await verifyGitHubOidc(token), claims);
+    const wrongSubject = { ...claims, sub: "repo:rezahosseini13731-cpu/github-ai-engine:ref:refs/heads/develop" };
+    const wrongSubjectPayload = encodeBase64Url(JSON.stringify(wrongSubject));
+    const wrongSubjectInput = header + "." + wrongSubjectPayload;
+    const wrongSubjectSignature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(wrongSubjectInput));
+    assert.equal(await verifyGitHubOidc(wrongSubjectInput + "." + Buffer.from(wrongSubjectSignature).toString("base64url")), null);
     const untrusted = { ...claims, repository: "attacker/other-repo" };
     const badPayload = encodeBase64Url(JSON.stringify(untrusted));
     const badInput = header + "." + badPayload;
