@@ -72,6 +72,10 @@ class AgentFinding(BaseModel):
 class AgentOutput(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    task_id: str = Field(min_length=1, max_length=64)
+    project_id: str = Field(min_length=1, max_length=64)
+    step_id: str = Field(min_length=1, max_length=64)
+    context_sha256: str
     role: Role
     status: str = Field(pattern="^(succeeded|blocked|failed)$")
     summary: str = Field(min_length=1, max_length=4000)
@@ -81,6 +85,13 @@ class AgentOutput(BaseModel):
     output_tokens: int = Field(default=0, ge=0)
     cost_usd: Decimal = Field(default=Decimal("0"), ge=0, max_digits=10, decimal_places=6)
     next_role: Role | None = None
+
+    @field_validator("context_sha256")
+    @classmethod
+    def validate_context_digest(cls, value: str) -> str:
+        if not _SHA256.fullmatch(value):
+            raise ValueError("Context digest must be a lowercase SHA-256 hex digest")
+        return value
 
     @field_validator("changed_paths")
     @classmethod
@@ -95,4 +106,6 @@ class AgentOutput(BaseModel):
             allowed = _ALLOWED_HANDOFFS.get(self.role, frozenset())
             if self.next_role not in allowed:
                 raise ValueError("Agent requested an unauthorized handoff")
+            if self.status != "succeeded":
+                raise ValueError("Blocked or failed agents cannot request a handoff")
         return self
