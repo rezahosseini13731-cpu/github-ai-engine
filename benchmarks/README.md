@@ -15,7 +15,7 @@ Both candidates receive the same prompt and starter fixture in three fresh works
 - Gateway: the deployed HOSSEINI runtime credential gateway, using a short-lived run-scoped token.
 - OpenHands: `openhands-sdk==1.73.1` and `openhands-tools==1.73.1`.
 - OpenCode: CLI `@opencode/cli@2.6.5`.
-- Three independent repetitions per candidate, with a fresh workspace and container for each repetition; each workspace starts as the same clean local Git commit.
+- Three independent repetitions per candidate, with a fresh workspace and container for each repetition; each workspace starts as the same deterministic clean local Git commit (fixed branch, author, message, and timestamp).
 - Candidate jobs run on separate `ubuntu-24.04` GitHub-hosted VMs.
 
 The live gateway smoke test passed on 2026-12-21:
