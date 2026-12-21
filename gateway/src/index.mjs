@@ -1,7 +1,7 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const CHAT_PATH = "/v1/chat/completions";
 const MAX_BODY_BYTES = 64 * 1024;
-const MAX_TOTAL_INPUT_BYTES = 2 * 1024 * 1024;
+const MAX_TOTAL_INPUT_BYTES = 256 * 1024;
 const MAX_COMPLETION_TOKENS = 2048;
 
 function json(data, status = 200) {
@@ -125,7 +125,7 @@ export class RunBudget {
       await txn.put(key, record);
       return { ok: true, requests: record.requests, reserved_tokens: record.reserved_tokens };
     });
-    return json(result, result.ok ? 200 : 429);
+    return json(result, result.ok ? 200 : result.reason === "input_budget_exhausted" ? 413 : 429);
   }
 }
 
@@ -205,13 +205,7 @@ export default {
         exp: claims.exp,
       }),
     });
-    if (!budgetResponse.ok) {
-      const details = await budgetResponse.json();
-      // Cumulative input exhaustion is deterministic for this run, not transient.
-      // HTTP 413 prevents SDKs from retrying a request that cannot fit the run budget.
-      const status = details?.reason === "input_budget_exhausted" ? 413 : 429;
-      return json({ error: "run_budget_exhausted", details }, status);
-    }
+    if (!budgetResponse.ok) return json({ error: "run_budget_exhausted", details: await budgetResponse.json() }, 429);
 
     const endpoint = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`;
     let upstream;
