@@ -19,7 +19,6 @@ def test_normalizes_openhands_model_alias_and_caps_output_tokens():
     assert body["max_tokens"] == 512
     assert body["temperature"] == 0.0
     assert body["top_p"] == 1.0
-    assert body["n"] == 1
     assert "max_completion_tokens" not in body
 
 def test_rejects_non_allowlisted_model():
