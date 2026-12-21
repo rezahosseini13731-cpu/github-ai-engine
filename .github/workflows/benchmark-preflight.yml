@@ -29,3 +29,5 @@ jobs:
           python-version: "3.12"
       - name: Validate benchmark structure
         run: python scripts/benchmark_preflight.py
+      - name: Compile benchmark sources
+        run: python -m compileall -q benchmarks scripts
