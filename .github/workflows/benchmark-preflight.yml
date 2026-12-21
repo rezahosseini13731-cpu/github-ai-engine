@@ -36,6 +36,7 @@ jobs:
         run: |
           python -m compileall -q benchmarks scripts tests
           bash -n scripts/run_isolated_benchmark.sh
+          bash -n scripts/test_proxy_bridge.sh
           bash -n benchmarks/runtime/run_opencode.sh
       - name: Build OpenHands candidate image
         run: docker build --pull -f benchmarks/runtime/Dockerfile.openhands -t ghai-openhands:preflight .
@@ -43,3 +44,10 @@ jobs:
         run: docker build --pull -f benchmarks/runtime/Dockerfile.opencode -t ghai-opencode:preflight .
       - name: Build no-network evaluator image
         run: docker build --pull -f benchmarks/runtime/Dockerfile.evaluator -t ghai-evaluator:preflight .
+
+      - name: Test proxy bridge and adversarial isolation for both candidates
+        env:
+          RUNTIME_GATEWAY_ORIGIN: ${{ vars.RUNTIME_GATEWAY_ORIGIN }}
+        run: |
+          bash scripts/test_proxy_bridge.sh ghai-openhands:preflight
+          bash scripts/test_proxy_bridge.sh ghai-opencode:preflight

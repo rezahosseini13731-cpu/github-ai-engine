@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse, hashlib, json, os, shutil, stat
 from pathlib import Path
 
-IGNORED_DIRS = {".git"}
 MAX_FILES, MAX_TOTAL_BYTES, MAX_SOURCE_BYTES = 50, 1_000_000, 64_000
 
 def scan_tree(root: Path):
@@ -29,7 +28,7 @@ def scan_tree(root: Path):
             if stat.S_ISLNK(info.st_mode):
                 problems.append("symlink_present:" + relative)
             elif stat.S_ISDIR(info.st_mode):
-                if entry.name not in IGNORED_DIRS:
+                if path != root / ".git":
                     walk(path)
             elif stat.S_ISREG(info.st_mode):
                 if entry.name.endswith(".pyc") and "__pycache__" in path.parts:

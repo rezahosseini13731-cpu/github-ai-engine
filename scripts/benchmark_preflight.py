@@ -50,6 +50,7 @@ def main() -> int:
     workflow = (ROOT / ".github/workflows/runtime-benchmark.yml").read_text()
     broker = (ROOT / "benchmarks/runtime/gateway_broker.py").read_text()
     probe = (ROOT / "benchmarks/runtime/isolation_probe.py").read_text()
+    bridge_test = (ROOT / "scripts/test_proxy_bridge.sh").read_text()
     opencode_config = json.loads((ROOT / "benchmarks/runtime/opencode.json").read_text())
     opencode_model = opencode_config["providers"]["cf"]["models"]["glm-4.7-flash"]
     checks = (
@@ -61,12 +62,19 @@ def main() -> int:
         ("OpenCode output cap", opencode_model["limit"]["output"] == 512),
         ("OpenCode function calling", opencode_model["capabilities"]["tools"] is True),
         ("OpenCode update checks disabled", opencode_config["update"] == "disable"),
+        ("OpenCode webfetch disabled", any(p["action"] == "webfetch" and p["resource"] == "*" and p["effect"] == "deny" for p in opencode_config["permissions"])),
+        ("OpenCode websearch disabled", any(p["action"] == "websearch" and p["resource"] == "*" and p["effect"] == "deny" for p in opencode_config["permissions"])),
         ("evaluator pytest pin", "pytest==" in evaluator_dockerfile),
         ("non-root candidate UID", "--user 10001:10001" in runner),
         ("fresh local Git baseline", "git -C /workspace init -q" in runner),
         ("read-only candidate root", "--read-only" in runner),
         ("capability drop", "--cap-drop ALL" in runner),
         ("networkless proxy", "--network none" in runner),
+        ("dedicated read-only proxy socket directory", 'dst=/run,readonly' in runner),
+        ("preflight executes the actual isolation probe", "isolation_probe.py" in bridge_test),
+        ("proxy bridge uses live shell variable expansions", r"\${" not in bridge_test),
+        ("preflight uses read-only proxy and candidate containers", bridge_test.count("--read-only") >= 2),
+        ("preflight bridges a host Unix socket", 'dst=/run,readonly' in bridge_test and "UNIX-CONNECT:/run/gateway.sock" in bridge_test),
         ("candidate shares only proxy network namespace", '--network "container:' in runner),
         ("networkless evaluator", "--network none" in runner),
         ("fixed model broker", 'MODEL = "@cf/zai-org/glm-4.7-flash"' in broker),
