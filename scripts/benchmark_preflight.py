@@ -68,6 +68,8 @@ def main() -> int:
         ("evaluator pytest pin", "pytest==" in evaluator_dockerfile),
         ("non-root candidate UID", "--user 10001:10001" in runner),
         ("fresh local Git baseline", "git -C /workspace init -q" in runner),
+        ("fixture is streamed into workspace without docker cp", 'tar -C "$STARTER" -cf - .' in runner and 'docker exec -i --user 10001:10001 "$AGENT_NAME"' in runner and 'extractall("/workspace", filter="data")' in runner),
+        ("no docker cp into read-only candidate", 'docker cp "${STARTER}/." "$AGENT_NAME:/workspace/"' not in runner),
         ("read-only candidate root", "--read-only" in runner),
         ("capability drop", "--cap-drop ALL" in runner),
         ("broker socket uses a local temporary filesystem", 'mktemp -d "${TMPDIR:-/tmp}/ghai-benchmark-socket.XXXXXX"' in runner),
