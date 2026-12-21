@@ -39,6 +39,7 @@ cleanup() {
     wait "$BROKER_PID" >/dev/null 2>&1 || true
   fi
   rm -f "$SOCKET"
+  rm -rf "$SOCKET_DIR"
 }
 trap cleanup EXIT
 
