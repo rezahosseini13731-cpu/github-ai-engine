@@ -16,8 +16,13 @@ jobs:
     environment: gateway-deploy
     timeout-minutes: 10
     steps:
-      - name: Checkout
+      - name: Checkout Gateway source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          # The dispatch workflow lives on the default branch, while Gateway
+          # implementation is maintained on develop.
+          ref: develop
+          persist-credentials: false
 
       - name: Deploy Worker and set runtime secrets
         working-directory: gateway
