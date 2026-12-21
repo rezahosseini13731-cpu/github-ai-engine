@@ -13,6 +13,9 @@
 - SQLAlchemy relational models and initial Alembic migration for users, projects, memberships, tasks, approvals, audit chain, agent runs, and revoked tokens.
 - Platform Owner project registration, project-scoped listing/details, and membership assignment; repository registration is constrained by an explicit environment allowlist.
 - Task state machine, project-scoped task create/list/cancel routes, token/cost budgets, and fail-closed budget enforcement.
+- Cloudflare GLM planning endpoint that has no tool access, treats task content as untrusted data, validates strict JSON and dependency graphs, records token/cost usage, and persists the exact plan digest.
+- Owner approval is bound to the stored plan revision and digest; rejected plans return to planning, and approved plans cannot be consumed against altered content.
+- In-flight model and agent usage is recorded even when an Owner cancels the task while a request is active.
 - Project Owner approval inbox and decision routes; approval creation, decision, and one-time consumption are persistently audited.
 - Persistent audit-chain append and verification service using a locked audit-chain-head row.
 - GitHub App RS256 JWT creation, read-only installation-token scoping to registered repositories, and webhook HMAC-SHA256 signature verification. No app is installed or connected yet.
@@ -26,6 +29,7 @@
 - Integrate audit append into login/logout, all security-sensitive operations, and operational workflows; restrict database update/delete permissions on audit tables.
 - Add independent audit integrity checkpoints outside the primary database.
 - Verify migrations, row-lock concurrency, and backup/restore against a live PostgreSQL instance.
+- Run the label-gated Cloudflare provider smoke using least-privilege repository secrets; no live model call has been made yet.
 - Configure a real GitHub App with only the required read-only permissions for the first integration test.
 - Run the sandbox on a separate host using rootless Docker or a stronger VM/microVM boundary; perform real adversarial escape and egress tests.
 - Build and pin a reviewed sandbox image by digest; enforce workspace storage quotas.
@@ -37,7 +41,8 @@
 - Never log passwords, MFA codes, recovery codes, access tokens, or decrypted secrets.
 - Do not expose unauthenticated task, repository, or execution endpoints.
 - Do not execute generated shell commands or code on the API/control-plane host.
-- Treat repository contents, issues, pull-request text, and model output as untrusted.
+- Treat repository contents, issues, pull-request text, task descriptions, and model output as untrusted.
+- Planning model output is data only: no tools or code execution are exposed to the planner, and every plan requires schema validation and Owner approval.
 - Use an explicit per-project repository allowlist and least-privilege GitHub App permissions.
 - Require Owner approval for writes and external side effects. Agent merge and deployment remain disabled.
 - Apply network egress restrictions, CPU/memory/time limits, filesystem isolation, and cleanup to job runners.
