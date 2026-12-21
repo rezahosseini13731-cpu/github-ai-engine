@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Protocol
 
 
@@ -7,6 +8,9 @@ class ModelReply:
     text: str
     provider: str
     model: str
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cost_usd: Decimal | None = None
 
 
 class ModelProvider(Protocol):
