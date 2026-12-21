@@ -80,7 +80,7 @@ export async function verifyGitHubOidc(token) {
     if (!audiences.includes("hosseini-runtime-gateway") || !Number.isInteger(claims.iat) || !Number.isInteger(claims.exp) || claims.iat > now + 30 || claims.exp <= now || claims.exp - now > 600) return null;
     if (claims.nbf !== undefined && (!Number.isInteger(claims.nbf) || claims.nbf > now + 30)) return null;
     if (claims.repository !== "rezahosseini13731-cpu/github-ai-engine") return null;
-    if (claims.ref !== "refs/heads/develop" || claims.event_name !== "workflow_dispatch") return null;
+    if (claims.ref !== "refs/heads/develop" || claims.sub !== "repo:rezahosseini13731-cpu/github-ai-engine:ref:refs/heads/develop" || claims.event_name !== "workflow_dispatch") return null;
     if (claims.workflow_ref !== "rezahosseini13731-cpu/github-ai-engine/.github/workflows/runtime-benchmark.yml@refs/heads/develop") return null;
     if (!/^\d+$/.test(String(claims.run_id)) || !/^\d+$/.test(String(claims.run_attempt))) return null;
     return claims;
