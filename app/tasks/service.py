@@ -129,8 +129,9 @@ def record_usage(
         )
         if task is None:
             raise LookupError("Task not found")
-        if TaskStatus(task.status) not in {TaskStatus.PLANNING, TaskStatus.RUNNING}:
-            raise ValueError("Usage can only be recorded while a task is planning or running")
+        current_status = TaskStatus(task.status)
+        if current_status not in {TaskStatus.PLANNING, TaskStatus.RUNNING, TaskStatus.CANCELLED}:
+            raise ValueError("Usage can only be recorded while a task is planning, running, or cancelled")
         task.spent_tokens += input_tokens + output_tokens
         task.spent_cost_usd = Decimal(str(task.spent_cost_usd or 0)) + cost_usd
         exceeded_tokens = task.max_tokens is not None and task.spent_tokens > task.max_tokens
@@ -140,8 +141,9 @@ def record_usage(
         )
         if exceeded_tokens or exceeded_cost:
             previous = task.status
-            task.status = TaskStatus.FAILED.value
-            task.failure_reason = "budget_exceeded"
+            if current_status != TaskStatus.CANCELLED:
+                task.status = TaskStatus.FAILED.value
+                task.failure_reason = "budget_exceeded"
             task.updated_at = datetime.now(timezone.utc)
             append_audit_event(
                 session, actor_id=actor_id, project_id=task.project_id,

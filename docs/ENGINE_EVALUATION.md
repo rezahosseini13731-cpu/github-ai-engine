@@ -1,6 +1,6 @@
 # Coding-engine evaluation: OpenHands SDK vs OpenCode
 
-**Status: current desk review completed; no engine selected, installed in the product, or connected to a real repository.**
+**Status: desk review and package/import smoke tests passed; no engine selected, no coding-task benchmark completed, and no engine connected to a real repository.**
 
 Research snapshot: 2026-12-21. Versions below are pinned evaluation targets, not production dependency choices.
 
@@ -57,6 +57,11 @@ Primary references:
 This is not a final selection. Its V1 default is not sandboxed, so we must explicitly configure remote disposable workspaces. OpenCode remains a serious alternative if its task success, reliability, or operating cost is materially better; it must run behind a separate Node/ACP runtime boundary and the same external sandbox.
 
 Do not embed either engine in the FastAPI process for untrusted code execution. The API process must never host generated shell commands or repository code.
+
+## Smoke-test evidence
+
+- Runtime candidate smoke run #35 passed on commit `d7e572cde2792444cb4119bcdcf87020f80e0ccf`: pinned OpenHands SDK installation/import and OpenCode CLI/SDK installation/import.
+- This confirms package availability and importability only. It does not prove task success, model compatibility, workspace isolation, or production suitability.
 
 ## Required head-to-head test
 

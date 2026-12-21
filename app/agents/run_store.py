@@ -154,8 +154,8 @@ def finish_agent_run(
         )
         if task is None:
             raise LookupError("Agent task not found")
-        if task.status != TaskStatus.RUNNING.value:
-            raise PermissionError("Agent result cannot be recorded for a non-running task")
+        if task.status not in {TaskStatus.RUNNING.value, TaskStatus.CANCELLED.value}:
+            raise PermissionError("Agent result cannot be recorded for this task state")
         if handoff.task_id != task.id or handoff.project_id != task.project_id:
             raise PermissionError("Handoff is outside the agent run task/project scope")
         if run.agent_role != handoff.to_role.value:
@@ -188,11 +188,12 @@ def finish_agent_run(
         run.output_tokens = output.output_tokens
         run.cost_usd = output.cost_usd
         run.finished_at = datetime.now(timezone.utc)
-        run.status = (
-            "failed"
-            if run_budget_exceeded or updated_task.status == TaskStatus.FAILED.value
-            else output.status
-        )
+        if updated_task.status == TaskStatus.CANCELLED.value:
+            run.status = "cancelled"
+        elif run_budget_exceeded or updated_task.status == TaskStatus.FAILED.value:
+            run.status = "failed"
+        else:
+            run.status = output.status
 
         append_audit_event(
             session,

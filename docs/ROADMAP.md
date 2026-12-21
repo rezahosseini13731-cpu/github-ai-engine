@@ -38,10 +38,13 @@
 - [x] Strict task-plan schema, dependency DAG validation, per-step budget ceilings, and versioned plan persistence
 - [x] Exact-payload Owner approval and plan revision/rejection lifecycle
 - [x] Persistent specialist agent-run lifecycle and immutable handoff binding
-- [ ] Model-generated plans, resumability, and end-to-end agent-run lifecycle orchestration
+- [x] Model-generated plans through Cloudflare GLM with strict schema validation
+- [x] Planner token/cost telemetry and task-budget accounting
+- [ ] Plan resumability and end-to-end agent-run lifecycle orchestration
 - [x] Agent handoff/output contracts and deterministic role-routing validation
 - [ ] Independent QA/Security gates with artifact verification
-- [ ] Provider response validation, token/cost telemetry, retries and orchestration
+- [x] Planner provider response validation and token/cost telemetry
+- [ ] Retry policy, provider failover, and specialist-agent usage orchestration
 
 ## Phase 3 — GitHub integration
 - [x] RS256 GitHub App JWT helper and scoped read-only installation-token broker

@@ -142,6 +142,11 @@ async def generate_plan(
         session.commit()
     except (LookupError, ValueError) as exc:
         raise HTTPException(status_code=409, detail=str(exc))
+    if updated_task.status == TaskStatus.CANCELLED.value:
+        raise HTTPException(
+            status_code=409,
+            detail="Task was cancelled while planning; model usage was recorded and no plan was submitted",
+        )
     if updated_task.status == TaskStatus.FAILED.value:
         raise HTTPException(status_code=409, detail="Planner usage exceeded the task budget")
 

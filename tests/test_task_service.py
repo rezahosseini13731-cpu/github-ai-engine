@@ -167,3 +167,28 @@ def test_planning_model_usage_budget_overrun_fails_closed():
         )
         assert updated.status == TaskStatus.FAILED.value
         assert updated.failure_reason == "budget_exceeded"
+
+
+def test_usage_is_recorded_if_task_is_cancelled_during_inflight_planning():
+    engine = setup_db()
+    with Session(engine) as session:
+        task = create_task(
+            session, project_id="p1", title="Cancelled planning", description="",
+            requested_by="owner-1", max_tokens=100, max_cost_usd=Decimal("0.50"),
+        )
+        session.commit()
+        transition_task(
+            session, task_id=task.id, actor_id="agent:project_manager",
+            target=TaskStatus.PLANNING, system=True,
+        )
+        transition_task(
+            session, task_id=task.id, actor_id="owner-1",
+            target=TaskStatus.CANCELLED, reason="owner_cancelled",
+        )
+        updated = record_usage(
+            session, task_id=task.id, actor_id="agent:project_manager",
+            input_tokens=20, output_tokens=10, cost_usd=Decimal("0.01"),
+        )
+        assert updated.status == TaskStatus.CANCELLED.value
+        assert updated.spent_tokens == 30
+        assert Decimal(str(updated.spent_cost_usd)) == Decimal("0.010000")

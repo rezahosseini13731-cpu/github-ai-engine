@@ -217,3 +217,21 @@ def test_completed_run_cannot_be_completed_again():
             finish_agent_run(
                 session, run_id=run.id, handoff=make_handoff(), output=make_output(),
             )
+
+
+def test_inflight_agent_usage_is_recorded_after_task_cancellation():
+    engine = make_db()
+    with Session(engine) as session:
+        run = start_developer_run(session)
+        task = session.get(Task, "task-1")
+        task.status = TaskStatus.CANCELLED.value
+        session.commit()
+        completed = finish_agent_run(
+            session, run_id=run.id, handoff=make_handoff(), output=make_output(),
+        )
+        session.commit()
+        assert completed.status == "cancelled"
+        task = session.get(Task, "task-1")
+        assert task.status == TaskStatus.CANCELLED.value
+        assert task.spent_tokens == 50
+        assert verify_audit_chain(session) is True

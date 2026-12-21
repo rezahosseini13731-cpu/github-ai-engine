@@ -13,7 +13,8 @@ A private, multi-project AI coding-agent platform. The first intended managed pr
 - SQLAlchemy schema and Alembic migration for users, projects, memberships, tasks, approvals, audit, agent runs, and revoked tokens.
 - Persistent approval lifecycle and audit-chain append/verification services.
 - Specialist role profiles and strict handoff/output contracts for Project Manager, Developer, QA, Security.
-- Validated task-plan API with dependency DAG checks, role allowlists, per-step budgets, versioned persistence, and exact-payload Owner approval.
+- Model-generated task plans through Cloudflare GLM-4.7-Flash, strict JSON/schema validation, dependency DAG checks, per-step budgets, versioned persistence, and exact-payload Owner approval.
+- Planner token usage and conservative model-cost estimates are recorded against task budgets.
 - No operational GitHub App integration, repository checkout, sandbox execution, or production deployment.
 - Agent merge and deployment are denied by policy.
 - No production credentials or customer/property data belong in this repository.
@@ -53,6 +54,7 @@ Project endpoints (platform Owner registration is restricted to GITHUB_ALLOWED_R
 - `GET /projects/{project_id}/tasks`
 - `POST /tasks/{task_id}/cancel`
 - `POST /tasks/{task_id}/plan` (submit a validated plan for Owner approval)
+- `POST /tasks/{task_id}/plan/generate` (generate a bounded plan with Cloudflare GLM)
 - `GET /tasks/{task_id}/plan` (list stored plan revisions)
 - `GET /projects/{project_id}/approvals`
 - `POST /approvals/{approval_id}/decision`
@@ -68,4 +70,4 @@ Health endpoint: `GET /health`.
 - Use isolated disposable execution environments when the sandbox milestone is implemented.
 - This scaffold is not deployable; GitHub App integration, sandboxing, first project/membership administration, and end-to-end agent orchestration remain incomplete.
 
-See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), [Engine evaluation](docs/ENGINE_EVALUATION.md), [Implementation status](docs/IMPLEMENTATION_STATUS.md), and [Roadmap](docs/ROADMAP.md).
+See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), [Engine evaluation](docs/ENGINE_EVALUATION.md), [Cloudflare smoke setup](docs/CLOUDFLARE_SETUP.md), [Implementation status](docs/IMPLEMENTATION_STATUS.md), and [Roadmap](docs/ROADMAP.md).

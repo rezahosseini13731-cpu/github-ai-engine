@@ -13,6 +13,8 @@
 - Task state machine with approval-gated execution, project-scoped task create/list/cancel APIs, token/cost budgets, and fail-closed overrun.
 - Project Owner approval inbox/decision API; approval create/decision/consume events are appended to the persistent audit chain.
 - Validated task-plan contract: bounded plan size, allowed specialist roles, unique step IDs, dependency existence, acyclic dependency graph, and per-step token/cost ceilings.
+- Cloudflare GLM-4.7-Flash plan generation with untrusted task-data framing, strict JSON/schema parsing, and no tool access.
+- Planner prompt/completion token counts and conservative model-specific cost estimates are recorded against task budgets before a plan can be submitted.
 - Persistent task-plan revisions with canonical JSON SHA-256, exact-payload Owner approval, approval/rejection handling, and safe return to planning after a rejected plan.
 - Approved-plan consumption is bound to the exact plan revision and digest before the task can transition to approved.
 - Persistent audit-chain append and verification using a locked chain-head row.
@@ -23,15 +25,15 @@
 - Specialist-agent roles and strict Pydantic handoff/output contracts.
 - Deterministic routing and validation gates bind handoffs/outputs to task, project, step, context digest, role, and token/cost budgets.
 - Persistent agent-run lifecycle records provider/model, immutable handoff digest, usage, completion status, and audit events. Runs require an enabled project, Owner-approved running task, expected sender role, and remaining task budget.
+- In-flight model/agent usage is still accounted for if the task is cancelled while a request is running; cancellation remains terminal.
 - OpenHands SDK/OpenCode desk evaluation with pinned candidate versions; neither runtime is selected for production.
 
 ## Validation status
 
-- Full CI run #189 passed on commit `4468a6a3e6410b8e5112535db21512e1a0381129`.
-- Runtime candidate smoke run #21 passed on the same commit: OpenHands SDK install/import and OpenCode CLI/SDK install/import. This is a package/API smoke test, not an agent task benchmark.
-- Earlier full CI run #172 passed on commit `bf04b378075dcf1d0ec337d017aee379253a0595`; earlier runtime smoke run #4 also passed on that commit.
-- Earlier focused handoff/orchestrator/agent-run tests recorded 29 passes in an isolated test harness.
-- New task-planning, plan-approval, and migration changes are on the latest branch head `188865e88859d1742221720fbc53e8dc8cfe7696`. No CI run has yet been returned for this latest head; do not treat the planner changes as CI-verified yet.
+- Full CI run #203 passed on commit `d7e572cde2792444cb4119bcdcf87020f80e0ccf`: **120 tests passed**, one Starlette/HTTPX deprecation warning; compile step passed.
+- Runtime candidate smoke run #35 passed on the same commit: pinned OpenHands SDK install/import and OpenCode CLI/SDK install/import. This is not a coding-task benchmark.
+- Cloudflare provider behavior is covered by mocked response, usage, cost, and malformed-response tests. A manual live-provider workflow is prepared but has not yet been run with real credentials.
+- Earlier focused handoff/orchestrator/agent-run tests recorded 29 passes on an earlier commit.
 - Migration tests use SQLite and Alembic autogenerate checks. No live PostgreSQL instance or concurrency/backup-restore validation has been performed.
 - Sandbox tests use mocked Docker/HTTP. No real container execution, adversarial isolation test, GitHub App installation, or OpenHands/OpenCode coding task has been performed.
 
@@ -39,9 +41,8 @@
 
 - User invitation/creation, password reset, MFA enrollment/rotation, recovery-code reissue, and IP/network rate limiting.
 - Full audit integration into login/logout and all sensitive operations, plus external integrity checkpoints.
-- Model-generated task planning; the current API validates and stores a structured plan proposal but does not yet call Cloudflare.
-- Full plan resumption and end-to-end specialist handoff execution.
-- Independent QA/Security gates that inspect real workspace artifacts and test evidence.
+- Full specialist handoff orchestration, real Developer/QA/Security LLM execution, and independent artifact-verification gates.
+- Live Cloudflare model call using repository secrets; the manual workflow requires Owner setup of least-privilege secrets.
 - Live GitHub App installation, webhook delivery/replay persistence, repository checkout/inspection, branch creation, and approved PR operations.
 - Fair synthetic OpenHands/OpenCode coding benchmark using the same model/provider and isolated workspaces.
 - Real sandbox execution, hardened VM/microVM isolation, storage quotas, and adversarial isolation/egress tests.
