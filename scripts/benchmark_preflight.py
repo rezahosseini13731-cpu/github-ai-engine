@@ -75,7 +75,7 @@ def main() -> int:
         ("preflight executes the actual isolation probe", "isolation_probe.py" in bridge_test),
         ("proxy bridge uses live shell variable expansions", r"\${" not in bridge_test),
         ("preflight uses read-only proxy and candidate containers", bridge_test.count("--read-only") >= 2),
-        ("preflight bridges a host Unix socket", 'dst=/gateway,readonly' in bridge_test and "UNIX-CONNECT:/run/gateway.sock" in bridge_test),
+        ("preflight bridges a host Unix socket", 'dst=/gateway,readonly' in bridge_test and "UNIX-CONNECT:/gateway/gateway.sock" in bridge_test),
         ("candidate shares only proxy network namespace", '--network "container:' in runner),
         ("networkless evaluator", "--network none" in runner),
         ("fixed model broker", 'MODEL = "@cf/zai-org/glm-4.7-flash"' in broker),
