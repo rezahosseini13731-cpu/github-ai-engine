@@ -126,3 +126,44 @@ def test_task_cannot_transition_after_terminal_state() -> None:
                 session, task_id=task.id, actor_id="orchestrator",
                 target=TaskStatus.PLANNING, system=True,
             )
+
+
+def test_planning_model_usage_is_counted_before_execution():
+    engine = setup_db()
+    with Session(engine) as session:
+        task = create_task(
+            session, project_id="p1", title="Planning usage", description="",
+            requested_by="owner-1", max_tokens=100, max_cost_usd=Decimal("0.50"),
+        )
+        session.commit()
+        transition_task(
+            session, task_id=task.id, actor_id="agent:project_manager",
+            target=TaskStatus.PLANNING, system=True,
+        )
+        updated = record_usage(
+            session, task_id=task.id, actor_id="agent:project_manager",
+            input_tokens=20, output_tokens=10, cost_usd=Decimal("0.01"),
+        )
+        assert updated.status == TaskStatus.PLANNING.value
+        assert updated.spent_tokens == 30
+        assert Decimal(str(updated.spent_cost_usd)) == Decimal("0.010000")
+
+
+def test_planning_model_usage_budget_overrun_fails_closed():
+    engine = setup_db()
+    with Session(engine) as session:
+        task = create_task(
+            session, project_id="p1", title="Planning budget", description="",
+            requested_by="owner-1", max_tokens=20, max_cost_usd=Decimal("0.50"),
+        )
+        session.commit()
+        transition_task(
+            session, task_id=task.id, actor_id="agent:project_manager",
+            target=TaskStatus.PLANNING, system=True,
+        )
+        updated = record_usage(
+            session, task_id=task.id, actor_id="agent:project_manager",
+            input_tokens=15, output_tokens=10, cost_usd=Decimal("0.01"),
+        )
+        assert updated.status == TaskStatus.FAILED.value
+        assert updated.failure_reason == "budget_exceeded"
