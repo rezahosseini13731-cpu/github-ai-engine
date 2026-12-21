@@ -27,11 +27,11 @@ jobs:
             exit 1
           fi
           ORIGIN="${RUNTIME_GATEWAY_ORIGIN%/}"
+          echo "Requesting GitHub OIDC identity token."
           OIDC_RESPONSE="$(curl --connect-timeout 10 --max-time 30 -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=hosseini-runtime-gateway")"
           OIDC_TOKEN="$(jq -er '.value' <<< "${OIDC_RESPONSE}")"
           echo "::add-mask::${OIDC_TOKEN}"
 
-          # Print only non-secret identity claims to diagnose policy mismatches.
           CLAIMS="$(OIDC_TOKEN="${OIDC_TOKEN}" python - <<'PY'
           import os, json, base64
           token = os.environ["OIDC_TOKEN"]
@@ -46,34 +46,55 @@ jobs:
           echo "OIDC identity claims (non-secret): ${CLAIMS}"
 
           RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-openhands"
-          ISSUE_STATUS=""
-          set +e
-          ISSUE_STATUS="$(curl --connect-timeout 10 --max-time 30 -sS -o /tmp/gateway-issue.json -w '%{http_code}' -X POST "${ORIGIN}/admin/issue" \
+          echo "Requesting short-lived run token from gateway."
+          if curl --connect-timeout 10 --max-time 30 -sS -o /tmp/gateway-issue.json -w '%{http_code}' -X POST "${ORIGIN}/admin/issue" \
             -H "Authorization: Bearer ${OIDC_TOKEN}" \
             -H "Content-Type: application/json" \
-            --data-binary "$(jq -nc --arg id "${RUN_ID}" '{run_id:$id,expires_in_seconds:300,max_requests:2,max_output_tokens:256}')" 2>/tmp/gateway-issue-curl.stderr)"
-          ISSUE_CURL_EXIT=$?
-          set -e
+            --data-binary "$(jq -nc --arg id "${RUN_ID}" '{run_id:$id,expires_in_seconds:300,max_requests:2,max_output_tokens:256}')" \
+            > /tmp/gateway-issue.status 2>/tmp/gateway-issue-curl.stderr; then
+            ISSUE_CURL_EXIT=0
+          else
+            ISSUE_CURL_EXIT=$?
+          fi
           if [[ "${ISSUE_CURL_EXIT}" -ne 0 ]]; then
             echo "Gateway token issuance transport failed (curl exit ${ISSUE_CURL_EXIT})."
             sed -n '1,3p' /tmp/gateway-issue-curl.stderr
             exit 1
           fi
+          ISSUE_STATUS="$(cat /tmp/gateway-issue.status)"
+          echo "Gateway token issuance HTTP status: ${ISSUE_STATUS}"
           if [[ "${ISSUE_STATUS}" != "200" ]]; then
-            echo "Gateway token issuance failed with HTTP ${ISSUE_STATUS}:"
-            jq -c '{error}' /tmp/gateway-issue.json 2>/dev/null || echo "Non-JSON error response."
+            jq -c '{error}' /tmp/gateway-issue.json 2>/dev/null || echo "Gateway returned a non-JSON error response."
             exit 1
           fi
           RUN_TOKEN="$(jq -er '.access_token' /tmp/gateway-issue.json)"
           echo "::add-mask::${RUN_TOKEN}"
 
-          RESPONSE="$(curl --connect-timeout 10 --max-time 75 -fsS -X POST "${ORIGIN}/v1/chat/completions" \
+          echo "Calling the allowlisted model through the gateway."
+          if curl --connect-timeout 10 --max-time 75 -sS -o /tmp/gateway-model.json -w '%{http_code}' -X POST "${ORIGIN}/v1/chat/completions" \
             -H "Authorization: Bearer ${RUN_TOKEN}" \
             -H "Content-Type: application/json" \
-            --data-binary '{"model":"@cf/zai-org/glm-4.7-flash","messages":[{"role":"user","content":"Reply with exactly GATEWAY_OK"}],"max_tokens":32,"stream":false}')"
-          CONTENT="$(jq -er '.choices[0].message.content' <<< "${RESPONSE}")"
-          if [[ "${CONTENT}" != *"GATEWAY_OK"* ]]; then
-            echo "Gateway returned an unexpected response."
+            --data-binary '{"model":"@cf/zai-org/glm-4.7-flash","messages":[{"role":"user","content":"Reply with exactly GATEWAY_OK"}],"max_tokens":32,"stream":false}' \
+            > /tmp/gateway-model.status 2>/tmp/gateway-model-curl.stderr; then
+            MODEL_CURL_EXIT=0
+          else
+            MODEL_CURL_EXIT=$?
+          fi
+          if [[ "${MODEL_CURL_EXIT}" -ne 0 ]]; then
+            echo "Gateway model request transport failed (curl exit ${MODEL_CURL_EXIT})."
+            sed -n '1,3p' /tmp/gateway-model-curl.stderr
             exit 1
           fi
-          jq '{model, usage, response_valid: true}' <<< "${RESPONSE}"
+          MODEL_STATUS="$(cat /tmp/gateway-model.status)"
+          echo "Gateway model HTTP status: ${MODEL_STATUS}"
+          if [[ "${MODEL_STATUS}" != "200" ]]; then
+            jq '{error, success, errors}' /tmp/gateway-model.json 2>/dev/null || echo "Gateway returned a non-JSON model error response."
+            exit 1
+          fi
+          CONTENT="$(jq -er '.choices[0].message.content' /tmp/gateway-model.json)"
+          if [[ "${CONTENT}" != *"GATEWAY_OK"* ]]; then
+            echo "Gateway returned an unexpected model response."
+            jq '{model, usage, response_valid: false}' /tmp/gateway-model.json
+            exit 1
+          fi
+          jq '{model, usage, response_valid: true}' /tmp/gateway-model.json
