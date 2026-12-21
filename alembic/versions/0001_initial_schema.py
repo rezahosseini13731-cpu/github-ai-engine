@@ -95,6 +95,21 @@ def upgrade() -> None:
     op.create_index("ix_approvals_project_status", "approval_records", ["project_id", "status"])
 
     op.create_table(
+        "task_plans",
+        sa.Column("id", sa.String(36), primary_key=True),
+        sa.Column("task_id", sa.String(36), sa.ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("revision", sa.Integer(), nullable=False),
+        sa.Column("plan_json", sa.Text(), nullable=False),
+        sa.Column("plan_sha256", sa.String(64), nullable=False),
+        sa.Column("status", sa.String(32), nullable=False),
+        sa.Column("approval_id", sa.String(36), sa.ForeignKey("approval_records.id", ondelete="RESTRICT"), nullable=False),
+        sa.Column("created_by", sa.String(100), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint("task_id", "revision", name="uq_task_plan_revision"),
+    )
+    op.create_index("ix_task_plans_task_status", "task_plans", ["task_id", "status"])
+
+    op.create_table(
         "audit_chain_head",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("last_sequence", sa.Integer(), nullable=False),
@@ -156,6 +171,8 @@ def downgrade() -> None:
     op.drop_table("agent_runs")
     op.drop_table("audit_events")
     op.drop_table("audit_chain_head")
+    op.drop_index("ix_task_plans_task_status", table_name="task_plans")
+    op.drop_table("task_plans")
     op.drop_index("ix_approvals_project_status", table_name="approval_records")
     op.drop_table("approval_records")
     op.drop_index("ix_tasks_project_status", table_name="tasks")
