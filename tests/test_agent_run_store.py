@@ -1,8 +1,7 @@
-from datetime import datetime, timezone
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -80,17 +79,23 @@ def make_output(**overrides):
     return AgentOutput(**values)
 
 
+def start_developer_run(session, handoff=None):
+    return start_agent_run(
+        session,
+        task_id="task-1",
+        agent_role=Role.DEVELOPER,
+        expected_from_role=Role.PROJECT_MANAGER,
+        handoff=handoff or make_handoff(),
+        provider="cloudflare",
+        model="@cf/zai-org/glm-4.7-flash",
+    )
+
+
 def test_agent_run_requires_running_owner_approved_task():
     engine = make_db(task_status=TaskStatus.APPROVED.value)
     with Session(engine) as session:
         with pytest.raises(PermissionError):
-            start_agent_run(
-                session,
-                task_id="task-1",
-                agent_role=Role.DEVELOPER,
-                provider="cloudflare",
-                model="@cf/zai-org/glm-4.7-flash",
-            )
+            start_developer_run(session)
 
 
 def test_only_specialist_roles_can_start_runs():
@@ -101,6 +106,8 @@ def test_only_specialist_roles_can_start_runs():
                 session,
                 task_id="task-1",
                 agent_role=Role.OWNER,
+                expected_from_role=Role.PROJECT_MANAGER,
+                handoff=make_handoff(to_role=Role.OWNER),
                 provider="cloudflare",
                 model="@cf/zai-org/glm-4.7-flash",
             )
@@ -109,24 +116,30 @@ def test_only_specialist_roles_can_start_runs():
 def test_only_one_active_run_per_task():
     engine = make_db()
     with Session(engine) as session:
-        start_agent_run(
-            session, task_id="task-1", agent_role=Role.DEVELOPER,
-            provider="cloudflare", model="@cf/zai-org/glm-4.7-flash",
-        )
+        start_developer_run(session)
         with pytest.raises(PermissionError):
             start_agent_run(
-                session, task_id="task-1", agent_role=Role.QA,
-                provider="cloudflare", model="@cf/zai-org/glm-4.7-flash",
+                session,
+                task_id="task-1",
+                agent_role=Role.QA,
+                expected_from_role=Role.DEVELOPER,
+                handoff=make_handoff(from_role=Role.DEVELOPER, to_role=Role.QA),
+                provider="cloudflare",
+                model="@cf/zai-org/glm-4.7-flash",
             )
+
+
+def test_start_rejects_handoff_exceeding_remaining_task_budget():
+    engine = make_db(max_tokens=40)
+    with Session(engine) as session:
+        with pytest.raises(PermissionError):
+            start_developer_run(session)
 
 
 def test_run_completion_persists_result_usage_and_audit():
     engine = make_db()
     with Session(engine) as session:
-        run = start_agent_run(
-            session, task_id="task-1", agent_role=Role.DEVELOPER,
-            provider="cloudflare", model="@cf/zai-org/glm-4.7-flash",
-        )
+        run = start_developer_run(session)
         completed = finish_agent_run(
             session, run_id=run.id, handoff=make_handoff(), output=make_output(),
         )
@@ -141,13 +154,10 @@ def test_run_completion_persists_result_usage_and_audit():
         assert verify_audit_chain(session) is True
 
 
-def test_run_rejects_output_from_wrong_task_or_role():
+def test_run_rejects_output_from_wrong_task_or_role_and_changed_handoff():
     engine = make_db()
     with Session(engine) as session:
-        run = start_agent_run(
-            session, task_id="task-1", agent_role=Role.DEVELOPER,
-            provider="cloudflare", model="@cf/zai-org/glm-4.7-flash",
-        )
+        run = start_developer_run(session)
         with pytest.raises(PermissionError):
             finish_agent_run(
                 session, run_id=run.id,
@@ -160,33 +170,37 @@ def test_run_rejects_output_from_wrong_task_or_role():
                 handoff=make_handoff(),
                 output=make_output(role=Role.QA),
             )
+        with pytest.raises(PermissionError):
+            finish_agent_run(
+                session, run_id=run.id,
+                handoff=make_handoff(instructions="changed after run start"),
+                output=make_output(),
+            )
         assert session.get(AgentRun, run.id).status == "running"
 
 
-def test_budget_overrun_fails_task_and_agent_run_closed():
-    engine = make_db(max_tokens=40)
+def test_run_budget_overrun_fails_task_and_agent_run_closed():
+    engine = make_db()
     with Session(engine) as session:
-        run = start_agent_run(
-            session, task_id="task-1", agent_role=Role.DEVELOPER,
-            provider="cloudflare", model="@cf/zai-org/glm-4.7-flash",
-        )
+        handoff = make_handoff(max_tokens=40)
+        run = start_developer_run(session, handoff=handoff)
         completed = finish_agent_run(
             session,
             run_id=run.id,
-            handoff=make_handoff(max_tokens=100),
+            handoff=handoff,
             output=make_output(input_tokens=25, output_tokens=20),
         )
         assert completed.status == "failed"
-        assert session.get(Task, "task-1").status == TaskStatus.FAILED.value
+        task = session.get(Task, "task-1")
+        assert task.status == TaskStatus.FAILED.value
+        assert task.failure_reason == "agent_run_budget_exceeded"
+        assert task.spent_tokens == 45
 
 
 def test_completed_run_cannot_be_completed_again():
     engine = make_db()
     with Session(engine) as session:
-        run = start_agent_run(
-            session, task_id="task-1", agent_role=Role.DEVELOPER,
-            provider="cloudflare", model="@cf/zai-org/glm-4.7-flash",
-        )
+        run = start_developer_run(session)
         finish_agent_run(
             session, run_id=run.id, handoff=make_handoff(), output=make_output(),
         )
