@@ -40,6 +40,8 @@ jobs:
           python -m compileall -q app tests benchmarks scripts
           python scripts/benchmark_preflight.py
           bash -n scripts/run_isolated_benchmark.sh
+          bash -n scripts/start_isolated_proxy.sh
+          bash -n scripts/test_proxy_bridge.sh
           bash -n benchmarks/runtime/run_opencode.sh
       - name: Test
         run: python -m pytest
