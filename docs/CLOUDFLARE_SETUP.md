@@ -24,8 +24,7 @@ Never put either value in source files, commit messages, issues, or this chat.
 
 If the label `run-cloudflare-smoke` does not exist, create it under **Settings → Labels**. Then add it to PR #1. The dedicated workflow runs only when that label is added. Remove and re-add the label to run it again.
 
-The workflow does not run on ordinary pushes and does not run automatically on
-every CI build. If the secrets are missing, the job fails with a safe message
+The Cloudflare job does not run on ordinary pushes or normal PR synchronization events; it is isolated to the label event. If the secrets are missing, the job fails with a safe message
 without printing secret values.
 
 ## Cost accounting
