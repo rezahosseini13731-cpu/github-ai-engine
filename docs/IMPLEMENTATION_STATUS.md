@@ -30,8 +30,9 @@
 
 ## Validation status
 
-- Full CI run #205 passed on merge-synced commit `4dd980be36de3f58a279aa422e6c6792d6f1f16f`: **122 tests passed**, one Starlette/HTTPX deprecation warning; compile step included `scripts/`.
-- Runtime candidate smoke run #37 passed on the same commit: pinned OpenHands SDK install/import and OpenCode CLI/SDK install/import. This is not a coding-task benchmark.
+- Full CI run #208 passed on commit `c989ef9d38c522a4666526f2ebe85e21244cef27`: **123 tests passed**, one Starlette/HTTPX deprecation warning; compile step included `scripts/`.
+- Runtime candidate smoke run #40 passed on the same commit: pinned OpenHands SDK install/import and OpenCode CLI/SDK install/import. This is not a coding-task benchmark.
+- The optional Cloudflare live-smoke job was correctly skipped on ordinary PR synchronization; it requires the explicit label and repository secrets.
 - Cloudflare provider behavior is covered by mocked response, usage, cost, and malformed-response tests. A label-triggered live-provider job is integrated into the existing CI workflow but has not yet been run with real credentials.
 - In-flight planner/agent usage remains recorded if the Owner cancels a task during a request; the task stays cancelled.
 - Earlier focused handoff/orchestrator/agent-run tests recorded 29 passes on an earlier commit.
