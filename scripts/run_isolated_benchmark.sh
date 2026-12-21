@@ -95,32 +95,21 @@ for repetition in 1 2 3; do
 
   echo "=== ${CANDIDATE} repetition ${repetition}/3: starting isolated proxy ==="
   docker run -d \
-    --name "$PROXY_NAME" \
-    --network none \
-    --user 10002:10002 \
-    --read-only \
-    --cap-drop ALL \
-    --security-opt no-new-privileges \
-    --pids-limit 32 \
-    --memory 128m \
-    --cpus 0.25 \
+    --name "$PROXY_NAME" --network none --user 10002:10002 --read-only \
+    --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 \
+    --memory 128m --cpus 0.25 \
     --mount "type=bind,src=${SOCKET},dst=/run/gateway.sock" \
-    --entrypoint socat \
-    "$IMAGE" \
+    --entrypoint socat "$IMAGE" \
     TCP-LISTEN:8765,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/gateway.sock \
     >/dev/null
+  sleep 0.3
 
   docker create \
     --name "$AGENT_NAME" \
     --network "container:${PROXY_NAME}" \
-    --user 10001:10001 \
-    --read-only \
-    --cap-drop ALL \
-    --security-opt no-new-privileges \
-    --pids-limit 128 \
-    --memory 4g \
-    --cpus 2 \
-    --ulimit nofile=1024:1024 \
+    --user 10001:10001 --read-only --cap-drop ALL \
+    --security-opt no-new-privileges --pids-limit 128 \
+    --memory 4g --cpus 2 --ulimit nofile=1024:1024 \
     --tmpfs /tmp:rw,nosuid,nodev,size=128m,uid=10001,gid=10001 \
     --tmpfs /home/agent:rw,nosuid,nodev,size=128m,uid=10001,gid=10001 \
     --tmpfs /workspace:rw,nosuid,nodev,size=64m,uid=10001,gid=10001 \
@@ -130,9 +119,7 @@ for repetition in 1 2 3; do
     --env LLM_MODEL=openai/@cf/zai-org/glm-4.7-flash \
     --env LLM_BASE_URL=http://127.0.0.1:8765/v1 \
     --env GATEWAY_API_KEY=benchmark-placeholder \
-    --workdir /workspace \
-    --entrypoint sleep \
-    "$IMAGE" infinity >/dev/null
+    --workdir /workspace --entrypoint sleep "$IMAGE" infinity >/dev/null
   docker start "$AGENT_NAME" >/dev/null
   docker cp "${STARTER}/." "$AGENT_NAME:/workspace/"
   docker exec --user 10001:10001 "$AGENT_NAME" python3 /opt/benchmark/isolation_probe.py
@@ -147,8 +134,7 @@ for repetition in 1 2 3; do
     AGENT_EXIT=$?
   else
     timeout --signal=TERM --kill-after=10s 600s \
-      docker exec --user 10001:10001 "$AGENT_NAME" \
-      /opt/benchmark/run_opencode.sh
+      docker exec --user 10001:10001 "$AGENT_NAME" /opt/benchmark/run_opencode.sh
     AGENT_EXIT=$?
   fi
   set -e
@@ -169,13 +155,20 @@ for repetition in 1 2 3; do
 
   EVAL_JSON='{"passed":0,"failed":0,"skipped":0,"exit_code":-1,"success":false}'
   if [[ "$INSPECT_EXIT" -eq 0 ]] && jq -e '.safe == true' "$INSPECT_JSON" >/dev/null; then
+    EVAL_EXIT=0
+    set +e
     EVAL_JSON="$(timeout --signal=TERM --kill-after=5s 60s \
       docker run --rm --network none --user 10001:10001 --read-only \
       --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 \
       --memory 512m --cpus 1 \
       --tmpfs /tmp:rw,nosuid,nodev,size=32m,uid=10001,gid=10001 \
       --mount "type=bind,src=${SAFE_SOURCE},dst=/candidate/text_metrics.py,readonly" \
-      "$EVALUATOR_IMAGE")"
+      "$EVALUATOR_IMAGE" 2>&1)"
+    EVAL_EXIT=$?
+    set -e
+    if ! jq -e 'type == "object" and has("success")' <<< "$EVAL_JSON" >/dev/null 2>&1; then
+      EVAL_JSON="$(jq -nc --argjson exit "$EVAL_EXIT" '{passed:0,failed:0,skipped:0,exit_code:$exit,success:false,evaluator_error:true}')"
+    fi
     echo "$EVAL_JSON"
   else
     echo "Candidate output was unsafe or exceeded structural limits; evaluator not run."
