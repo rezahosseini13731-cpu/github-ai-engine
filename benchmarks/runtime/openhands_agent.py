@@ -3,7 +3,8 @@ from __future__ import annotations
 import os, sys
 from pathlib import Path
 from pydantic import SecretStr
-from openhands.sdk import LLM, Agent, Conversation, Tool
+from openhands.sdk import LLM, Agent, Conversation
+from openhands.sdk.tool import Tool
 from openhands.tools.file_editor import FileEditorTool
 from openhands.tools.terminal import TerminalTool
 
@@ -14,9 +15,10 @@ def main() -> None:
     if not api_key or not base_url:
         raise SystemExit("Benchmark model configuration is missing")
     llm = LLM(
+        usage_id="benchmark-openhands",
         model=os.environ.get("LLM_MODEL", "openai/@cf/zai-org/glm-4.7-flash"),
-        api_key=SecretStr(api_key), base_url=base_url,
-        usage_id="benchmark-openhands", drop_params=True, timeout=90,
+        base_url=base_url,
+        api_key=SecretStr(api_key),
     )
     agent = Agent(llm=llm, tools=[Tool(name=TerminalTool.name), Tool(name=FileEditorTool.name)])
     conversation = Conversation(agent=agent, workspace=os.getcwd())
