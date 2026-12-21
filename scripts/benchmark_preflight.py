@@ -51,6 +51,7 @@ def main() -> int:
     broker = (ROOT / "benchmarks/runtime/gateway_broker.py").read_text()
     probe = (ROOT / "benchmarks/runtime/isolation_probe.py").read_text()
     bridge_test = (ROOT / "scripts/test_proxy_bridge.sh").read_text()
+    proxy_launcher = (ROOT / "scripts/start_isolated_proxy.sh").read_text()
     opencode_config = json.loads((ROOT / "benchmarks/runtime/opencode.json").read_text())
     opencode_model = opencode_config["providers"]["cf"]["models"]["glm-4.7-flash"]
     checks = (
@@ -73,6 +74,11 @@ def main() -> int:
         ("networkless proxy", "--network none" in runner),
         ("dedicated read-only proxy socket directory", 'dst=/gateway,readonly' in runner),
         ("preflight executes the actual isolation probe", "isolation_probe.py" in bridge_test),
+        ("runtime uses shared proxy launcher", 'bash scripts/start_isolated_proxy.sh "$IMAGE" "$PROXY_NAME" "$SOCKET_DIR"' in runner),
+        ("preflight uses shared proxy launcher", 'bash scripts/start_isolated_proxy.sh "$IMAGE" "$PROXY_NAME" "$SOCKET_DIR"' in bridge_test),
+        ("shared launcher separates Docker create and start", "docker create" in proxy_launcher and "docker start" in proxy_launcher and "docker run" not in proxy_launcher),
+        ("shared launcher preserves read-only proxy root", "--read-only" in proxy_launcher),
+        ("shared launcher keeps proxy networkless", "--network none" in proxy_launcher),
         ("proxy bridge uses live shell variable expansions", r"\${" not in bridge_test),
         ("preflight uses read-only proxy and candidate containers", bridge_test.count("--read-only") >= 2),
         ("preflight bridges a host Unix socket", 'dst=/gateway,readonly' in bridge_test and "UNIX-CONNECT:/gateway/gateway.sock" in bridge_test),
