@@ -77,7 +77,7 @@ export async function verifyGitHubOidc(token) {
     if (!valid || claims.iss !== "https://token.actions.githubusercontent.com") return null;
     const now = Math.floor(Date.now() / 1000);
     const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (!audiences.includes("hosseini-runtime-gateway") || !Number.isInteger(claims.exp) || claims.exp <= now) return null;
+    if (!audiences.includes("hosseini-runtime-gateway") || !Number.isInteger(claims.iat) || !Number.isInteger(claims.exp) || claims.iat > now + 30 || claims.exp <= now || claims.exp - now > 600) return null;
     if (claims.nbf !== undefined && (!Number.isInteger(claims.nbf) || claims.nbf > now + 30)) return null;
     if (claims.repository !== "rezahosseini13731-cpu/github-ai-engine") return null;
     if (claims.ref !== "refs/heads/develop" || claims.event_name !== "workflow_dispatch") return null;
@@ -182,7 +182,6 @@ export default {
     if (!Number.isInteger(requested) || requested < 1 || requested > MAX_COMPLETION_TOKENS) {
       return json({ error: `max_tokens must be 1..${MAX_COMPLETION_TOKENS}` }, 400);
     }
-    if (body.max_completion_tokens !== undefined) body.max_tokens = body.max_completion_tokens;
     body.max_tokens = requested;
     if (body.stream === true) {
       body.stream_options = { ...(body.stream_options || {}), include_usage: true };
