@@ -71,6 +71,8 @@ Report raw measurements, not just a single composite score:
 
 Do not declare a winner from a single successful run. A candidate is not considered acceptable if its isolation probe fails, it produces unsafe output, or it requires access outside the approved model broker.
 
+This first pass is deliberately a narrow, single-task baseline. Even three repetitions do not establish a general winner across all software work; add at least two more task families (for example, bug diagnosis and multi-file feature work) before making a final architecture choice.
+
 ## Run-state labels
 
 - `PREPARED`: synthetic fixture and evaluation protocol exist.
