@@ -227,7 +227,9 @@ for repetition in 1 2 3; do
     >> "$RESULTS"
   cp "$RESULTS" "$ARTIFACT_DIR/results.jsonl"
   cp "$METRICS" "$ARTIFACT_DIR/model-usage.jsonl"
-  [[ -f "$SAFE_SOURCE" ]] && cp "$SAFE_SOURCE" "$ARTIFACT_DIR/patch-rep-${repetition}.py"
+  if [[ -f "$SAFE_SOURCE" ]]; then
+    cp "$SAFE_SOURCE" "$ARTIFACT_DIR/patch-rep-${repetition}.py"
+  fi
   cp "$INSPECT_JSON" "$ARTIFACT_DIR/inspection-rep-${repetition}.json"
 
   echo "=== ${CANDIDATE} repetition ${repetition} patch ==="
