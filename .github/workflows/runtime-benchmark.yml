@@ -50,7 +50,7 @@ jobs:
           if curl --connect-timeout 10 --max-time 30 -sS -o /tmp/gateway-issue.json -w '%{http_code}' -X POST "${ORIGIN}/admin/issue" \
             -H "Authorization: Bearer ${OIDC_TOKEN}" \
             -H "Content-Type: application/json" \
-            --data-binary "$(jq -nc --arg id "${RUN_ID}" '{run_id:$id,expires_in_seconds:300,max_requests:2,max_output_tokens:256}')" \
+            --data-binary "$(jq -nc --arg id "${RUN_ID}" '{run_id:$id,expires_in_seconds:300,max_requests:2,max_output_tokens:1024}')" \
             > /tmp/gateway-issue.status 2>/tmp/gateway-issue-curl.stderr; then
             ISSUE_CURL_EXIT=0
           else
@@ -74,7 +74,7 @@ jobs:
           if curl --connect-timeout 10 --max-time 75 -sS -o /tmp/gateway-model.json -w '%{http_code}' -X POST "${ORIGIN}/v1/chat/completions" \
             -H "Authorization: Bearer ${RUN_TOKEN}" \
             -H "Content-Type: application/json" \
-            --data-binary '{"model":"@cf/zai-org/glm-4.7-flash","messages":[{"role":"user","content":"Reply with exactly GATEWAY_OK"}],"max_tokens":32,"stream":false}' \
+            --data-binary '{"model":"@cf/zai-org/glm-4.7-flash","messages":[{"role":"user","content":"Reply with exactly GATEWAY_OK"}],"max_tokens":512,"stream":false}' \
             > /tmp/gateway-model.status 2>/tmp/gateway-model-curl.stderr; then
             MODEL_CURL_EXIT=0
           else
