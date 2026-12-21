@@ -29,10 +29,9 @@ def scan_tree(root: Path):
             if stat.S_ISLNK(info.st_mode):
                 problems.append("symlink_present:" + relative)
             elif stat.S_ISDIR(info.st_mode):
-                if entry.name not in IGNORED:
-                    walk(path)
+                walk(path)
             elif stat.S_ISREG(info.st_mode):
-                if entry.name in IGNORED or entry.name.endswith(".pyc"):
+                if entry.name.endswith(".pyc") and "__pycache__" in path.parts:
                     continue
                 count += 1
                 total += info.st_size
