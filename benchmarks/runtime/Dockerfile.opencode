@@ -1,0 +1,19 @@
+FROM node:24-bookworm-slim
+ENV HOME=/home/agent XDG_CONFIG_HOME=/home/agent/.config PYTHONDONTWRITEBYTECODE=1 NO_COLOR=1
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git python3 ripgrep socat \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install --global @opencode/cli@2.6.5 \
+    && opencode --version \
+    && useradd --uid 10001 --create-home --home-dir /home/agent --shell /bin/sh agent \
+    && mkdir -p /opt/benchmark /etc/opencode /workspace /run \
+    && touch /run/gateway.sock \
+    && chown -R 10001:10001 /home/agent /workspace
+COPY benchmarks/runtime/isolation_probe.py /opt/benchmark/isolation_probe.py
+COPY benchmarks/runtime/run_opencode.sh /opt/benchmark/run_opencode.sh
+COPY benchmarks/tasks/text-metrics.md /opt/benchmark/task.md
+COPY benchmarks/runtime/opencode.json /etc/opencode/opencode.json
+RUN chmod 0555 /opt/benchmark/run_opencode.sh
+WORKDIR /workspace
+USER 10001:10001
+CMD ["sleep", "infinity"]
