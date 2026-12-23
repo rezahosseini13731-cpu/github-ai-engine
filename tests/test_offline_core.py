@@ -89,3 +89,9 @@ def test_unknown_task_falls_back_to_project_manager_for_triage() -> None:
 def test_text_that_implies_file_or_code_changes_requires_owner_approval(title, description):
     plan = plan_task(TaskRequest(title, description))
     assert plan.approval_required is True
+
+
+
+def test_approval_keyword_matching_does_not_match_inside_unrelated_words():
+    plan = plan_task(TaskRequest("Review credit information", "Analyze the client credit profile and summarize it."))
+    assert plan.approval_required is False
