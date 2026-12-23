@@ -45,3 +45,5 @@ jobs:
           bash -n benchmarks/runtime/run_opencode.sh
       - name: Test
         run: python -m pytest
+      - name: Run offline planner demo scenarios
+        run: python scripts/offline_task_demo.py --demo
