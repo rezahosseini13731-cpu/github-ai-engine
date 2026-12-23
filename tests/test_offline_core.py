@@ -79,7 +79,6 @@ def test_unknown_task_falls_back_to_project_manager_for_triage() -> None:
     assert any("no specialist rule" in item for item in plan.rationale)
 
 
-
 @pytest.mark.parametrize("title, description", [
     ("Edit property form", "Modify the property form validation logic."),
     ("Update project guide", "Update the README documentation with local setup steps."),
@@ -91,7 +90,47 @@ def test_text_that_implies_file_or_code_changes_requires_owner_approval(title, d
     assert plan.approval_required is True
 
 
-
 def test_approval_keyword_matching_does_not_match_inside_unrelated_words():
     plan = plan_task(TaskRequest("Review credit information", "Analyze the client credit profile and summarize it."))
     assert plan.approval_required is False
+
+
+@pytest.mark.parametrize("title, description", [
+    ("Send customer email", "Send the customer an appointment confirmation."),
+    ("Publish release notes", "Publish the approved notes to the public site."),
+    ("Run a script", "Execute the maintenance script on the service."),
+    ("Grant access", "Grant access to the external contractor account."),
+    ("Upload report", "Upload the report to the shared portal."),
+    ("Transfer funds", "Transfer funds to the nominated account."),
+    ("Restart service", "Restart the production service."),
+    ("ارسال پیام", "ارسال پیام اطلاع‌رسانی برای مشتری."),
+    ("اجرای دستور", "اجرای دستور روی سرویس عملیاتی."),
+    ("تغییر مجوز", "اعطای دسترسی به حساب کاربری."),
+])
+def test_external_side_effects_require_owner_approval(title, description):
+    plan = plan_task(TaskRequest(title, description))
+    assert plan.approval_required is True
+
+
+@pytest.mark.parametrize("title, description", [
+    ("Draft an email", "Prepare a draft email for owner review without sending it."),
+    ("Review delivery logs", "Analyze the latest email delivery logs and report errors."),
+])
+def test_describing_or_drafting_external_actions_does_not_alone_trigger_approval(title, description):
+    plan = plan_task(TaskRequest(title, description))
+    assert plan.approval_required is False
+
+
+def test_whole_word_matching_avoids_latest_becoming_a_test_task():
+    plan = plan_task(TaskRequest("Review latest metrics", "Summarize the latest service metrics."))
+    assert plan.category == TaskCategory.GENERAL
+
+
+def test_priority_matching_avoids_negated_or_embedded_terms():
+    plan = plan_task(TaskRequest("Noncritical update", "This is an unimportant, noncritical note."))
+    assert plan.priority == Priority.NORMAL
+
+
+def test_profile_does_not_count_as_a_target_file():
+    plan = plan_task(TaskRequest("Implement profile search", "Implement search in the profile service."))
+    assert "target file, module, or screen" in plan.missing_information
