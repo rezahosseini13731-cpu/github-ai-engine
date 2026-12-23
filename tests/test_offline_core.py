@@ -77,3 +77,15 @@ def test_unknown_task_falls_back_to_project_manager_for_triage() -> None:
     assert plan.category == TaskCategory.GENERAL
     assert plan.assigned_role == AgentRole.PROJECT_MANAGER
     assert any("no specialist rule" in item for item in plan.rationale)
+
+
+
+@pytest.mark.parametrize("title, description", [
+    ("Edit property form", "Modify the property form validation logic."),
+    ("Update project guide", "Update the README documentation with local setup steps."),
+    ("Implement property search", "Add a new search feature in the property screen."),
+    ("ویرایش فایل", "تغییر فایل تنظیمات و ذخیره نسخه جدید."),
+])
+def test_text_that_implies_file_or_code_changes_requires_owner_approval(title, description):
+    plan = plan_task(TaskRequest(title, description))
+    assert plan.approval_required is True
