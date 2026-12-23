@@ -1,3 +1,5 @@
+import re
+
 from app.offline_core.models import TaskAction, TaskRequest
 
 _APPROVAL_ACTIONS: dict[TaskAction, str] = {
@@ -24,7 +26,7 @@ def approval_reasons(request: TaskRequest) -> tuple[str, ...]:
     if action_reason:
         reasons.append(action_reason)
     text = f"{request.title} {request.description}".casefold()
-    matched = [term for term in _SENSITIVE_TERMS if term in text]
+    matched = [term for term in _SENSITIVE_TERMS if re.search(rf"(?<!\\w){re.escape(term)}(?!\\w)", text)]
     if matched:
         reasons.append(
             "request mentions sensitive or consequential operations: "
