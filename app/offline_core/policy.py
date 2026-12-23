@@ -10,7 +10,8 @@ _APPROVAL_ACTIONS: dict[TaskAction, str] = {
 }
 _SENSITIVE_TERMS = (
     "merge", "deploy", "release", "production", "delete", "drop database",
-    "rotate secret", "revoke token", "ادغام", "انتشار", "استقرار",
+    "rotate secret", "revoke token", "implement", "edit", "modify", "update", "write", "create file", "change file",
+    "ادغام", "انتشار", "استقرار", "پیاده‌سازی", "ویرایش", "تغییر فایل", "نوشتن فایل", "ایجاد فایل",
     "محیط عملیاتی", "حذف", "مهاجرت دیتابیس", "تغییر دیتابیس",
     "کلید محرمانه", "ابطال دسترسی",
 )
