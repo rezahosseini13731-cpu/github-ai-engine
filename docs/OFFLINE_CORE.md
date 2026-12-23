@@ -11,14 +11,20 @@ network service, GitHub, a filesystem, a database, or a sandbox.
 - Assign a deterministic priority only when explicit priority/urgency terms are present.
 - Identify missing task context using simple, visible rules.
 - Mark file writes, external side effects, merge, deploy, deletion, database migrations,
-  and sensitive operations as requiring Owner approval. Text that implies file or code changes (for example, implement, edit, modify, update, or write) is also conservatively flagged for Owner approval.
+  and sensitive operations as requiring Owner approval. Text that implies file or code changes
+  (for example, implement, edit, modify, update, or write) is conservatively flagged. Direct
+  external actions such as sending, publishing, uploading, executing commands, installing,
+  granting access, transferring funds, or restarting services are also flagged in English
+  and Persian. Whole-word matching reduces accidental matches inside unrelated words.
 - Return a structured plan with reasons that can be inspected and tested.
 
 ## Important limitations
 
 This is not semantic understanding and it does not execute or dispatch tasks. Keyword
-matching can misclassify ambiguous wording. A missing keyword match falls back to
-Project Manager triage rather than guessing. The approval result is a planning signal,
+matching can still misclassify ambiguous wording and cannot reliably infer intent from
+natural language. Whole-word matching reduces substring false positives but does not
+eliminate false negatives. A missing keyword match falls back to Project Manager triage
+rather than guessing. The approval result is a planning signal,
 not an authorization token or enforcement boundary. No endpoint exposes this module
 yet; it is currently a Python library for trusted in-process use and tests.
 
