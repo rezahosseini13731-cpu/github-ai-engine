@@ -29,7 +29,7 @@ _SENSITIVE_TERMS = (
 
 def _matches_term(text: str, term: str) -> bool:
     """Match a whole word/phrase so unrelated words do not trigger policy."""
-    return re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", text) is not None
+    return re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text) is not None
 
 
 def approval_reasons(request: TaskRequest) -> tuple[str, ...]:
