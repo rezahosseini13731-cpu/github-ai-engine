@@ -11,7 +11,7 @@ network service, GitHub, a filesystem, a database, or a sandbox.
 - Assign a deterministic priority only when explicit priority/urgency terms are present.
 - Identify missing task context using simple, visible rules.
 - Mark file writes, external side effects, merge, deploy, deletion, database migrations,
-  and sensitive operations as requiring Owner approval.
+  and sensitive operations as requiring Owner approval. Text that implies file or code changes (for example, implement, edit, modify, update, or write) is also conservatively flagged for Owner approval.
 - Return a structured plan with reasons that can be inspected and tested.
 
 ## Important limitations
