@@ -39,3 +39,24 @@ yet; it is currently a Python library for trusted in-process use and tests.
 All consequential operations must remain blocked until a separate authenticated approval
 and execution layer is implemented. Never interpret approval_required=False as permission
 to modify files, call external services, merge, deploy, or access real customer data.
+
+
+## Local scenario runner
+
+From the repository root, install the project in editable mode and run the synthetic
+scenario set:
+
+    python -m pip install -e ".[dev]"
+    python scripts/offline_task_demo.py --demo
+
+To classify a single task without executing it:
+
+    python scripts/offline_task_demo.py --title "Compare client lists" --description "Compare two supplied lists and report differences."
+
+The command prints JSON with the proposed category, role, priority, rationale, missing
+information, approval flags, and an explicit `execution_allowed: false`. It performs
+no network requests and reads or writes no task files. Scenarios are synthetic examples;
+they are not real customer or property records.
+
+The scenario tests are part of the standard pytest suite. Keyword rules are deliberately
+simple, so their outputs should be treated as triage suggestions and reviewed by a human.
