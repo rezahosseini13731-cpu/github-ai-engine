@@ -17,8 +17,8 @@ _RULES: tuple[tuple[TaskCategory, AgentRole, tuple[str, ...]], ...] = (
     (TaskCategory.DOCUMENTATION, AgentRole.PROJECT_MANAGER,
      ("documentation", "readme", "docs", "manual", "مستندات", "راهنما")),
     (TaskCategory.ANALYSIS, AgentRole.PROJECT_MANAGER,
-     ("analyze", "analysis", "compare", "match", "validate", "audit",
-      "تحلیل", "مقایسه", "تطبیق", "اعتبارسنجی", "بررسی")),
+     ("analyze", "analysis", "compare", "match", "validate", "audit", "investigate", "incident", "outage", "troubleshoot",
+      "تحلیل", "مقایسه", "تطبیق", "اعتبارسنجی", "بررسی", "حادثه", "اختلال", "عیب‌یابی", "قطعی")),
 )
 _URGENT_TERMS = ("outage", "critical", "data loss", "security breach",
                  "فوری", "قطعی", "از دست رفتن داده", "نشت اطلاعات")
