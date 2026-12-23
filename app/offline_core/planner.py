@@ -89,7 +89,7 @@ def plan_task(request: TaskRequest) -> TaskPlan:
     if approvals:
         rationale.append("execution is blocked pending owner approval")
     else:
-        rationale.append("analysis-only request; no approval gate triggered by current rules")
+        rationale.append("no approval rule matched; this is not authorization or execution permission")
     return TaskPlan(
         category=category,
         assigned_role=role,
