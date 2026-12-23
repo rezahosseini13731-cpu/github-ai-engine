@@ -26,7 +26,7 @@ def approval_reasons(request: TaskRequest) -> tuple[str, ...]:
     if action_reason:
         reasons.append(action_reason)
     text = f"{request.title} {request.description}".casefold()
-    matched = [term for term in _SENSITIVE_TERMS if re.search(rf"(?<!\\w){re.escape(term)}(?!\\w)", text)]
+    matched = [term for term in _SENSITIVE_TERMS if re.search(r"(?<![A-Za-z0-9_])" + re.escape(term) + r"(?![A-Za-z0-9_])", text)]
     if matched:
         reasons.append(
             "request mentions sensitive or consequential operations: "
