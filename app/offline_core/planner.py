@@ -52,7 +52,10 @@ def _missing_information(request: TaskRequest, category: TaskCategory) -> tuple[
     ):
         missing.append("target file, module, or screen")
     if category == TaskCategory.TESTING and not any(
-        term in text for term in ("test", "pytest", "ci", "تست", "آزمایش")
+        term in text for term in (
+            "acceptance criteria", "expected result", "coverage", "معیار پذیرش",
+            "نتیجه مورد انتظار", "دامنه تست",
+        )
     ):
         missing.append("test scope or acceptance criteria")
     if len(request.description.strip()) < 20:
